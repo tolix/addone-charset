@@ -3,12 +3,8 @@ name: Deploy::Addone
 on:
   workflow_dispatch:
     inputs:
-      use_cache:
-        description: '是否使用缓存'
-        required: true
-        default: 'true'
       use_publish:
-        description: '审核通过后是否立即发布'
+        description: 'Опубликовать сразу после проверки'
         required: true
         default: 'true'
   push:
@@ -124,7 +120,7 @@ jobs:
           path: ./apps
       - uses: "./.templates/actions/deploy-addone-chrome"
         with:
-          FILE: $./apps/plugin.zip
+          FILE: ./apps/plugin.zip
           APPID: ${{ env.CHROME_APPID }}
           TOKEN: ${{ env.GH_PAT }}
           PUBLISH: ${{ github.event.inputs.use_publish != 'false' }}

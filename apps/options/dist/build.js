@@ -60,7 +60,7 @@
 /******/ 	__webpack_require__.p = "/dist/";
 /******/
 /******/ 	// Load entry module and return exports
-/******/ 	return __webpack_require__(__webpack_require__.s = 2);
+/******/ 	return __webpack_require__(__webpack_require__.s = 3);
 /******/ })
 /************************************************************************/
 /******/ ([
@@ -92,6 +92,196 @@ module.exports = g;
 
 /***/ }),
 /* 1 */
+/***/ (function(module, exports) {
+
+// shim for using process in browser
+var process = module.exports = {};
+
+// cached from whatever global is present so that test runners that stub it
+// don't break things.  But we need to wrap it in a try catch in case it is
+// wrapped in strict mode code which doesn't define any globals.  It's inside a
+// function because try/catches deoptimize in certain engines.
+
+var cachedSetTimeout;
+var cachedClearTimeout;
+
+function defaultSetTimout() {
+    throw new Error('setTimeout has not been defined');
+}
+function defaultClearTimeout () {
+    throw new Error('clearTimeout has not been defined');
+}
+(function () {
+    try {
+        if (typeof setTimeout === 'function') {
+            cachedSetTimeout = setTimeout;
+        } else {
+            cachedSetTimeout = defaultSetTimout;
+        }
+    } catch (e) {
+        cachedSetTimeout = defaultSetTimout;
+    }
+    try {
+        if (typeof clearTimeout === 'function') {
+            cachedClearTimeout = clearTimeout;
+        } else {
+            cachedClearTimeout = defaultClearTimeout;
+        }
+    } catch (e) {
+        cachedClearTimeout = defaultClearTimeout;
+    }
+} ())
+function runTimeout(fun) {
+    if (cachedSetTimeout === setTimeout) {
+        //normal enviroments in sane situations
+        return setTimeout(fun, 0);
+    }
+    // if setTimeout wasn't available but was latter defined
+    if ((cachedSetTimeout === defaultSetTimout || !cachedSetTimeout) && setTimeout) {
+        cachedSetTimeout = setTimeout;
+        return setTimeout(fun, 0);
+    }
+    try {
+        // when when somebody has screwed with setTimeout but no I.E. maddness
+        return cachedSetTimeout(fun, 0);
+    } catch(e){
+        try {
+            // When we are in I.E. but the script has been evaled so I.E. doesn't trust the global object when called normally
+            return cachedSetTimeout.call(null, fun, 0);
+        } catch(e){
+            // same as above but when it's a version of I.E. that must have the global object for 'this', hopfully our context correct otherwise it will throw a global error
+            return cachedSetTimeout.call(this, fun, 0);
+        }
+    }
+
+
+}
+function runClearTimeout(marker) {
+    if (cachedClearTimeout === clearTimeout) {
+        //normal enviroments in sane situations
+        return clearTimeout(marker);
+    }
+    // if clearTimeout wasn't available but was latter defined
+    if ((cachedClearTimeout === defaultClearTimeout || !cachedClearTimeout) && clearTimeout) {
+        cachedClearTimeout = clearTimeout;
+        return clearTimeout(marker);
+    }
+    try {
+        // when when somebody has screwed with setTimeout but no I.E. maddness
+        return cachedClearTimeout(marker);
+    } catch (e){
+        try {
+            // When we are in I.E. but the script has been evaled so I.E. doesn't  trust the global object when called normally
+            return cachedClearTimeout.call(null, marker);
+        } catch (e){
+            // same as above but when it's a version of I.E. that must have the global object for 'this', hopfully our context correct otherwise it will throw a global error.
+            // Some versions of I.E. have different rules for clearTimeout vs setTimeout
+            return cachedClearTimeout.call(this, marker);
+        }
+    }
+
+
+
+}
+var queue = [];
+var draining = false;
+var currentQueue;
+var queueIndex = -1;
+
+function cleanUpNextTick() {
+    if (!draining || !currentQueue) {
+        return;
+    }
+    draining = false;
+    if (currentQueue.length) {
+        queue = currentQueue.concat(queue);
+    } else {
+        queueIndex = -1;
+    }
+    if (queue.length) {
+        drainQueue();
+    }
+}
+
+function drainQueue() {
+    if (draining) {
+        return;
+    }
+    var timeout = runTimeout(cleanUpNextTick);
+    draining = true;
+
+    var len = queue.length;
+    while(len) {
+        currentQueue = queue;
+        queue = [];
+        while (++queueIndex < len) {
+            if (currentQueue) {
+                currentQueue[queueIndex].run();
+            }
+        }
+        queueIndex = -1;
+        len = queue.length;
+    }
+    currentQueue = null;
+    draining = false;
+    runClearTimeout(timeout);
+}
+
+process.nextTick = function (fun) {
+    var args = new Array(arguments.length - 1);
+    if (arguments.length > 1) {
+        for (var i = 1; i < arguments.length; i++) {
+            args[i - 1] = arguments[i];
+        }
+    }
+    queue.push(new Item(fun, args));
+    if (queue.length === 1 && !draining) {
+        runTimeout(drainQueue);
+    }
+};
+
+// v8 likes predictible objects
+function Item(fun, array) {
+    this.fun = fun;
+    this.array = array;
+}
+Item.prototype.run = function () {
+    this.fun.apply(null, this.array);
+};
+process.title = 'browser';
+process.browser = true;
+process.env = {};
+process.argv = [];
+process.version = ''; // empty string to avoid regexp issues
+process.versions = {};
+
+function noop() {}
+
+process.on = noop;
+process.addListener = noop;
+process.once = noop;
+process.off = noop;
+process.removeListener = noop;
+process.removeAllListeners = noop;
+process.emit = noop;
+process.prependListener = noop;
+process.prependOnceListener = noop;
+
+process.listeners = function (name) { return [] }
+
+process.binding = function (name) {
+    throw new Error('process.binding is not supported');
+};
+
+process.cwd = function () { return '/' };
+process.chdir = function (dir) {
+    throw new Error('process.chdir is not supported');
+};
+process.umask = function() { return 0; };
+
+
+/***/ }),
+/* 2 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -150,17 +340,11 @@ Object.defineProperty(exports, "__esModule", {
 //
 //
 //
-//
-//
 
 exports.default = {
   name: 'app',
   data: () => {
     return {
-      donate: {
-        text: '微信打赏！继续加油！',
-        image: './donate.jpeg'
-      },
       manifest: {},
       charsetList: [],
       customCharset: []
@@ -187,17 +371,6 @@ exports.default = {
     },
     setItem: async function (key, value) {
       await chrome.storage.local.set({ [key]: value });
-    },
-
-    donateToggle(event) {
-      let box = this.$refs.boxDonate;
-      if (box.classList.contains('hide')) {
-        box.classList.remove('hide');
-        box.style.top = event.target.offsetTop + 30 + 'px';
-        box.style.left = event.target.offsetLeft + 'px';
-      } else {
-        box.classList.add('hide');
-      }
     },
 
     toggleAll(selected) {
@@ -239,7 +412,7 @@ exports.default = {
       await this.removeItem('fh-charset-customs');
 
       this.updateMenu(() => {
-        alert('操作成功，已还原到系统默认设置！');
+        alert('Готово: настройки сброшены к значениям по умолчанию!');
         location.reload(true);
       });
     },
@@ -249,7 +422,7 @@ exports.default = {
       await this.setItem('fh-charset-customs', JSON.stringify(selectedItems));
 
       this.updateMenu(() => {
-        alert('数据保存成功！你右键菜单中的字符编码集已发生改变！');
+        alert('Настройки сохранены! Список кодировок в контекстном меню обновлён.');
       });
     },
 
@@ -259,20 +432,20 @@ exports.default = {
         this.customCharset = customEncodings.map(charset => charset[0].toLowerCase());
       }
 
-      this.charsetList = [["阿拉伯语 (ASMO 708)", "ASMO-708"], ["阿拉伯语 (DOS)", "DOS-720"], ["阿拉伯语 (ISO)", "iso-8859-6"], ["阿拉伯语 (Mac)", "x-mac-arabic"], ["阿拉伯语 (Windows)", "windows-1256"], ["波罗的语 (DOS)", "ibm775"], ["波罗的语 (ISO)", "iso-8859-4"], ["波罗的语 (Windows)", "windows-1257"], ["中欧字符 (DOS)", "ibm852"], ["中欧字符 (ISO)", "iso-8859-2"], ["中欧字符 (Mac)", "x-mac-ce"], ["中欧字符 (Windows)", "windows-1250"], ["中国国家标准", "gb18030"], ["简体中文 (EUC)", "EUC-CN"], ["简体中文 (GB2312)", "gb2312"], ["简体中文 (GB18030)", "gb18030"], ["简体中文 (HZ)", "hz-gb-2312"], ["简体中文 (Mac)", "x-mac-chinesesimp"], ["繁体中文 (Big5)", "big5"], ["繁体中文 (CNS)", "x-Chinese-CNS"], ["繁体中文 (Eten)", "x-Chinese-Eten"], ["繁体中文 (Mac)", "x-mac-chinesetrad"], ["西里尔语 (DOS)", "cp866"], ["西里尔语 (ISO)", "iso-8859-5"], ["西里尔语 (KOI8-R)", "koi8-r"], ["西里尔语 (KOI8-U)", "koi8-u"], ["西里尔语 (Mac)", "x-mac-cyrillic"], ["西里尔语 (Windows)", "windows-1251"], ["欧罗巴语", "x-Europa"], ["德语 (IA5)", "x-IA5-German"], ["希腊语 (DOS)", "ibm737"], ["希腊语 (ISO)", "iso-8859-7"], ["希腊语 (Mac)", "x-mac-greek"], ["希腊语 (Windows)", "windows-1253"], ["现代希腊语 (DOS)", "ibm869"], ["希伯来语 (DOS)", "DOS-862"], ["希伯来语 (ISO-Logical)", "iso-8859-8-i"], ["希伯来语 (ISO-Visual)", "iso-8859-8"], ["希伯来语 (Mac)", "x-mac-hebrew"], ["希伯来语 (Windows)", "windows-1255"], ["IBM EBCDIC (阿拉伯语)", "x-EBCDIC-Arabic"], ["IBM EBCDIC (西里尔文俄语)", "x-EBCDIC-CyrillicRussian"], ["IBM EBCDIC (保加利亚语)", "x-EBCDIC-CyrillicSerbianBulgarian"], ["IBM EBCDIC (丹麦-挪威)", "x-EBCDIC-DenmarkNorway"], ["IBM EBCDIC (丹麦-挪威-欧洲)", "x-ebcdic-denmarknorway-euro"], ["IBM EBCDIC (芬兰-瑞典)", "x-EBCDIC-FinlandSweden"], ["IBM EBCDIC (芬兰-瑞士-欧洲)", "x-ebcdic-finlandsweden-euro"], ["IBM EBCDIC (芬兰-瑞士-欧洲)", "x-ebcdic-finlandsweden-euro"], ["IBM EBCDIC (法国-欧洲)", "x-ebcdic-france-euro"], ["IBM EBCDIC (德国)", "x-EBCDIC-Germany"], ["IBM EBCDIC (德国-欧洲)", "x-ebcdic-germany-euro"], ["IBM EBCDIC (现代希腊语)", "x-EBCDIC-GreekModern"], ["IBM EBCDIC (希腊语)", "x-EBCDIC-Greek"], ["IBM EBCDIC (希伯来语)", "x-EBCDIC-Hebrew"], ["IBM EBCDIC (冰岛语)", "x-EBCDIC-Icelandic"], ["IBM EBCDIC (冰岛语-欧洲)", "x-ebcdic-icelandic-euro"], ["IBM EBCDIC (国际-欧洲)", "x-ebcdic-international-euro"], ["IBM EBCDIC (意大利语)", "x-EBCDIC-Italy"], ["IBM EBCDIC (意大利-欧洲)", "x-ebcdic-italy-euro"], ["IBM EBCDIC (日语和日语片假名)", "x-EBCDIC-JapaneseAndKana"], ["IBM EBCDIC (日语和日语-拉丁语)", "x-EBCDIC-JapaneseAndJapaneseLatin"], ["IBM EBCDIC (日语和美国-加拿大)", "x-EBCDIC-JapaneseAndUSCanada"], ["IBM EBCDIC (日语片假名)", "x-EBCDIC-JapaneseKatakana"], ["IBM EBCDIC (朝鲜语和朝鲜语扩展)", "x-EBCDIC-KoreanAndKoreanExtended"], ["IBM EBCDIC (朝鲜语扩展)", "x-EBCDIC-KoreanExtended"], ["IBM EBCDIC (多语言拉丁语-2)", "CP870"], ["IBM EBCDIC (简体中文)", "x-EBCDIC-SimplifiedChinese"], ["IBM EBCDIC (西班牙)", "X-EBCDIC-Spain"], ["IBM EBCDIC (西班牙-欧洲)", "x-ebcdic-spain-euro"], ["IBM EBCDIC (泰语)", "x-EBCDIC-Thai"], ["IBM EBCDIC (繁体中文)", "x-EBCDIC-TraditionalChinese"], ["IBM EBCDIC (土耳其拉丁语-5)", "CP1026"], ["IBM EBCDIC (土耳其语)", "x-EBCDIC-Turkish"], ["IBM EBCDIC (英国)", "x-EBCDIC-UK"], ["IBM EBCDIC (英国-欧洲)", "x-ebcdic-uk-euro"], ["IBM EBCDIC (美国-加拿大)", "ebcdic-cp-us"], ["IBM EBCDIC (美国-加拿大-欧洲)", "x-ebcdic-cp-us-euro"], ["冰岛语 (DOS)", "ibm861"], ["冰岛语 (Mac)", "x-mac-icelandic"], ["ISCII 阿萨姆语", "x-iscii-as"], ["ISCII 孟加拉语", "x-iscii-be"], ["ISCII 梵文", "x-iscii-de"], ["ISCII 古吉拉特语", "x-iscii-gu"], ["ISCII 埃纳德语", "x-iscii-ka"], ["ISCII 马拉雅拉姆语", "x-iscii-ma"], ["ISCII 奥里亚语", "x-iscii-or"], ["ISCII 旁遮普文", "x-iscii-pa"], ["ISCII 泰米尔语", "x-iscii-ta"], ["ISCII 泰卢固语", "x-iscii-te"], ["日语 (EUC)", "euc-jp"], ["日语 (JIS)", "iso-2022-jp"], ["日语 (JIS-允许1个字节的假名)", "csISO2022JP"], ["日语 (Mac)", "x-mac-japanese"], ["日语 (Shift-JIS)", "shift_jis"], ["韩语", "ks_c_5601-1987"], ["朝鲜语 (EUC)", "euc-kr"], ["朝鲜语 (ISO)", "iso-2022-kr"], ["朝鲜语 (Johab)", "Johab"], ["朝鲜语 (Mac)", "x-mac-korean"], ["Latin 3 (ISO)", "iso-8859-3"], ["Latin 9 (ISO)", "iso-8859-15"], ["挪威语 (IA5)", "x-IA5-Norwegian"], ["OEM 美国", "IBM437"], ["瑞典语 (IA5)", "x-IA5-Swedish"], ["泰语 (Windows)", "windows-874"], ["土耳其语 (DOS)", "ibm857"], ["土耳其语 (ISO)", "iso-8859-9"], ["土耳其语 (Mac)", "x-mac-turkish"], ["土耳其语 (Windows)", "windows-1254"], ["Unicode", "unicode"], ["Unicode (Big-Endian)", "unicodeFFFE"], ["Unicode (UTF-7)", "utf-7"], ["Unicode (UTF-8)", "utf-8"], ["US-ASCII", "us-ascii"], ["越南语 (Windows)", "windows-1258"], ["西欧语 (DOS)", "ibm850"], ["西欧语 (IA5)", "x-IA5"], ["西欧语 (ISO)", "iso-8859-1"], ["西欧语 (Mac)", "macintosh"], ["西欧语 (Windows)", "Windows-1252"]];
+      this.charsetList = [["Арабский (ASMO 708)", "ASMO-708"], ["Арабский (DOS)", "DOS-720"], ["Арабский (ISO)", "iso-8859-6"], ["Арабский (Mac)", "x-mac-arabic"], ["Арабский (Windows)", "windows-1256"], ["Балтийский (DOS)", "ibm775"], ["Балтийский (ISO)", "iso-8859-4"], ["Балтийский (Windows)", "windows-1257"], ["Центральноевропейский (DOS)", "ibm852"], ["Центральноевропейский (ISO)", "iso-8859-2"], ["Центральноевропейский (Mac)", "x-mac-ce"], ["Центральноевропейский (Windows)", "windows-1250"], ["Китайский государственный стандарт", "gb18030"], ["Китайский упрощённый (EUC)", "EUC-CN"], ["Китайский упрощённый (GB2312)", "gb2312"], ["Китайский упрощённый (GB18030)", "gb18030"], ["Китайский упрощённый (HZ)", "hz-gb-2312"], ["Китайский упрощённый (Mac)", "x-mac-chinesesimp"], ["Китайский традиционный (Big5)", "big5"], ["Китайский традиционный (CNS)", "x-Chinese-CNS"], ["Китайский традиционный (Eten)", "x-Chinese-Eten"], ["Китайский традиционный (Mac)", "x-mac-chinesetrad"], ["Кириллица (DOS)", "cp866"], ["Кириллица (ISO)", "iso-8859-5"], ["Кириллица (KOI8-R)", "koi8-r"], ["Кириллица (KOI8-U)", "koi8-u"], ["Кириллица (Mac)", "x-mac-cyrillic"], ["Кириллица (Windows)", "windows-1251"], ["Европейский (Europa)", "x-Europa"], ["Немецкий (IA5)", "x-IA5-German"], ["Греческий (DOS)", "ibm737"], ["Греческий (ISO)", "iso-8859-7"], ["Греческий (Mac)", "x-mac-greek"], ["Греческий (Windows)", "windows-1253"], ["Современный греческий (DOS)", "ibm869"], ["Иврит (DOS)", "DOS-862"], ["Иврит (ISO-логический)", "iso-8859-8-i"], ["Иврит (ISO-визуальный)", "iso-8859-8"], ["Иврит (Mac)", "x-mac-hebrew"], ["Иврит (Windows)", "windows-1255"], ["IBM EBCDIC (арабский)", "x-EBCDIC-Arabic"], ["IBM EBCDIC (кириллица, русский)", "x-EBCDIC-CyrillicRussian"], ["IBM EBCDIC (болгарский)", "x-EBCDIC-CyrillicSerbianBulgarian"], ["IBM EBCDIC (датско-норвежский)", "x-EBCDIC-DenmarkNorway"], ["IBM EBCDIC (датско-норвежский, Европа)", "x-ebcdic-denmarknorway-euro"], ["IBM EBCDIC (финско-шведский)", "x-EBCDIC-FinlandSweden"], ["IBM EBCDIC (финско-шведский, Европа)", "x-ebcdic-finlandsweden-euro"], ["IBM EBCDIC (французский, Европа)", "x-ebcdic-france-euro"], ["IBM EBCDIC (немецкий)", "x-EBCDIC-Germany"], ["IBM EBCDIC (немецкий, Европа)", "x-ebcdic-germany-euro"], ["IBM EBCDIC (современный греческий)", "x-EBCDIC-GreekModern"], ["IBM EBCDIC (греческий)", "x-EBCDIC-Greek"], ["IBM EBCDIC (иврит)", "x-EBCDIC-Hebrew"], ["IBM EBCDIC (исландский)", "x-EBCDIC-Icelandic"], ["IBM EBCDIC (исландский, Европа)", "x-ebcdic-icelandic-euro"], ["IBM EBCDIC (международный, Европа)", "x-ebcdic-international-euro"], ["IBM EBCDIC (итальянский)", "x-EBCDIC-Italy"], ["IBM EBCDIC (итальянский, Европа)", "x-ebcdic-italy-euro"], ["IBM EBCDIC (японский и катакана)", "x-EBCDIC-JapaneseAndKana"], ["IBM EBCDIC (японский и латиница)", "x-EBCDIC-JapaneseAndJapaneseLatin"], ["IBM EBCDIC (японский и США/Канада)", "x-EBCDIC-JapaneseAndUSCanada"], ["IBM EBCDIC (японская катакана)", "x-EBCDIC-JapaneseKatakana"], ["IBM EBCDIC (корейский и расширенный)", "x-EBCDIC-KoreanAndKoreanExtended"], ["IBM EBCDIC (корейский расширенный)", "x-EBCDIC-KoreanExtended"], ["IBM EBCDIC (многоязычный латинский-2)", "CP870"], ["IBM EBCDIC (китайский упрощённый)", "x-EBCDIC-SimplifiedChinese"], ["IBM EBCDIC (испанский)", "X-EBCDIC-Spain"], ["IBM EBCDIC (испанский, Европа)", "x-ebcdic-spain-euro"], ["IBM EBCDIC (тайский)", "x-EBCDIC-Thai"], ["IBM EBCDIC (китайский традиционный)", "x-EBCDIC-TraditionalChinese"], ["IBM EBCDIC (турецкий латинский-5)", "CP1026"], ["IBM EBCDIC (турецкий)", "x-EBCDIC-Turkish"], ["IBM EBCDIC (британский)", "x-EBCDIC-UK"], ["IBM EBCDIC (британский, Европа)", "x-ebcdic-uk-euro"], ["IBM EBCDIC (США-Канада)", "ebcdic-cp-us"], ["IBM EBCDIC (США-Канада, Европа)", "x-ebcdic-cp-us-euro"], ["Исландский (DOS)", "ibm861"], ["Исландский (Mac)", "x-mac-icelandic"], ["ISCII ассамский", "x-iscii-as"], ["ISCII бенгальский", "x-iscii-be"], ["ISCII санскрит", "x-iscii-de"], ["ISCII гуджарати", "x-iscii-gu"], ["ISCII каннада", "x-iscii-ka"], ["ISCII малаялам", "x-iscii-ma"], ["ISCII ория", "x-iscii-or"], ["ISCII пенджаби", "x-iscii-pa"], ["ISCII тамильский", "x-iscii-ta"], ["ISCII телугу", "x-iscii-te"], ["Японский (EUC)", "euc-jp"], ["Японский (JIS)", "iso-2022-jp"], ["Японский (JIS, 1-байтовая катакана)", "csISO2022JP"], ["Японский (Mac)", "x-mac-japanese"], ["Японский (Shift-JIS)", "shift_jis"], ["Корейский", "ks_c_5601-1987"], ["Корейский (EUC)", "euc-kr"], ["Корейский (ISO)", "iso-2022-kr"], ["Корейский (Johab)", "Johab"], ["Корейский (Mac)", "x-mac-korean"], ["Latin 3 (ISO)", "iso-8859-3"], ["Latin 9 (ISO)", "iso-8859-15"], ["Норвежский (IA5)", "x-IA5-Norwegian"], ["OEM США", "IBM437"], ["Шведский (IA5)", "x-IA5-Swedish"], ["Тайский (Windows)", "windows-874"], ["Турецкий (DOS)", "ibm857"], ["Турецкий (ISO)", "iso-8859-9"], ["Турецкий (Mac)", "x-mac-turkish"], ["Турецкий (Windows)", "windows-1254"], ["Юникод", "unicode"], ["Юникод (Big-Endian)", "unicodeFFFE"], ["Юникод (UTF-7)", "utf-7"], ["Юникод (UTF-8)", "utf-8"], ["US-ASCII", "us-ascii"], ["Вьетнамский (Windows)", "windows-1258"], ["Западноевропейский (DOS)", "ibm850"], ["Западноевропейский (IA5)", "x-IA5"], ["Западноевропейский (ISO)", "iso-8859-1"], ["Западноевропейский (Mac)", "macintosh"], ["Западноевропейский (Windows)", "Windows-1252"], ["ANSI (Windows-1252)", "ansi"]];
       this.manifest = chrome.runtime.getManifest();
     }
   }
 };
 
 /***/ }),
-/* 2 */
+/* 3 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
 
 
-var _vue = __webpack_require__(3);
+var _vue = __webpack_require__(4);
 
 var _vue2 = _interopRequireDefault(_vue);
 
@@ -288,12 +461,12 @@ new _vue2.default({
 });
 
 /***/ }),
-/* 3 */
+/* 4 */
 /***/ (function(module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 Object.defineProperty(__webpack_exports__, "__esModule", { value: true });
-/* WEBPACK VAR INJECTION */(function(global, setImmediate) {/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "EffectScope", function() { return EffectScope; });
+/* WEBPACK VAR INJECTION */(function(process, global, setImmediate) {/* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "EffectScope", function() { return EffectScope; });
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "computed", function() { return computed; });
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "customRef", function() { return customRef; });
 /* harmony export (binding) */ __webpack_require__.d(__webpack_exports__, "default", function() { return Vue; });
@@ -715,11 +888,11 @@ var config = {
     /**
      * Show production mode tip message on boot?
      */
-    productionTip: "production" !== 'production',
+    productionTip: process.env.NODE_ENV !== 'production',
     /**
      * Whether to enable devtools
      */
-    devtools: "production" !== 'production',
+    devtools: process.env.NODE_ENV !== 'production',
     /**
      * Whether to record perf
      */
@@ -1001,7 +1174,7 @@ function cloneVNode(vnode) {
 
 /* not type checking this file because flow doesn't play well with Proxy */
 var initProxy;
-if (false) {
+if (process.env.NODE_ENV !== 'production') {
     var allowedGlobals_1 = makeMap('Infinity,undefined,NaN,isFinite,isNaN,' +
         'parseFloat,parseInt,decodeURI,decodeURIComponent,encodeURI,encodeURIComponent,' +
         'Math,Number,Date,Array,Object,Boolean,String,RegExp,Map,Set,JSON,Intl,BigInt,' +
@@ -1146,7 +1319,7 @@ var Dep = /** @class */ (function () {
     Dep.prototype.depend = function (info) {
         if (Dep.target) {
             Dep.target.addDep(this);
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && info && Dep.target.onTrack) {
                 Dep.target.onTrack(__assign({ effect: Dep.target }, info));
             }
         }
@@ -1154,7 +1327,7 @@ var Dep = /** @class */ (function () {
     Dep.prototype.notify = function (info) {
         // stabilize the subscriber list first
         var subs = this.subs.filter(function (s) { return s; });
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && !config.async) {
             // subs aren't sorted in scheduler if not running async
             // we need to sort them now to make sure they fire in correct
             // order
@@ -1162,7 +1335,7 @@ var Dep = /** @class */ (function () {
         }
         for (var i = 0, l = subs.length; i < l; i++) {
             var sub = subs[i];
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && info) {
                 sub.onTrigger &&
                     sub.onTrigger(__assign({ effect: subs[i] }, info));
             }
@@ -1226,7 +1399,7 @@ methodsToPatch.forEach(function (method) {
         if (inserted)
             ob.observeArray(inserted);
         // notify change
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             ob.dep.notify({
                 type: "array mutation" /* TriggerOpTypes.ARRAY_MUTATION */,
                 target: this,
@@ -1358,7 +1531,7 @@ function defineReactive(obj, key, val, customSetter, shallow, mock, observeEvenI
         get: function reactiveGetter() {
             var value = getter ? getter.call(obj) : val;
             if (Dep.target) {
-                if (false) {
+                if (process.env.NODE_ENV !== 'production') {
                     dep.depend({
                         target: obj,
                         type: "get" /* TrackOpTypes.GET */,
@@ -1382,7 +1555,7 @@ function defineReactive(obj, key, val, customSetter, shallow, mock, observeEvenI
             if (!hasChanged(value, newVal)) {
                 return;
             }
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && customSetter) {
                 customSetter();
             }
             if (setter) {
@@ -1400,7 +1573,7 @@ function defineReactive(obj, key, val, customSetter, shallow, mock, observeEvenI
                 val = newVal;
             }
             childOb = shallow ? newVal && newVal.__ob__ : observe(newVal, false, mock);
-            if (false) {
+            if (process.env.NODE_ENV !== 'production') {
                 dep.notify({
                     type: "set" /* TriggerOpTypes.SET */,
                     target: obj,
@@ -1417,11 +1590,11 @@ function defineReactive(obj, key, val, customSetter, shallow, mock, observeEvenI
     return dep;
 }
 function set(target, key, val) {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && (isUndef(target) || isPrimitive(target))) {
         warn$2("Cannot set reactive property on undefined, null, or primitive value: ".concat(target));
     }
     if (isReadonly(target)) {
-        "production" !== 'production' && warn$2("Set operation on key \"".concat(key, "\" failed: target is readonly."));
+        process.env.NODE_ENV !== 'production' && warn$2("Set operation on key \"".concat(key, "\" failed: target is readonly."));
         return;
     }
     var ob = target.__ob__;
@@ -1439,7 +1612,7 @@ function set(target, key, val) {
         return val;
     }
     if (target._isVue || (ob && ob.vmCount)) {
-        "production" !== 'production' &&
+        process.env.NODE_ENV !== 'production' &&
             warn$2('Avoid adding reactive properties to a Vue instance or its root $data ' +
                 'at runtime - declare it upfront in the data option.');
         return val;
@@ -1449,7 +1622,7 @@ function set(target, key, val) {
         return val;
     }
     defineReactive(ob.value, key, val, undefined, ob.shallow, ob.mock);
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         ob.dep.notify({
             type: "add" /* TriggerOpTypes.ADD */,
             target: target,
@@ -1464,7 +1637,7 @@ function set(target, key, val) {
     return val;
 }
 function del(target, key) {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && (isUndef(target) || isPrimitive(target))) {
         warn$2("Cannot delete reactive property on undefined, null, or primitive value: ".concat(target));
     }
     if (isArray(target) && isValidArrayIndex(key)) {
@@ -1473,13 +1646,13 @@ function del(target, key) {
     }
     var ob = target.__ob__;
     if (target._isVue || (ob && ob.vmCount)) {
-        "production" !== 'production' &&
+        process.env.NODE_ENV !== 'production' &&
             warn$2('Avoid deleting properties on a Vue instance or its root $data ' +
                 '- just set it to null.');
         return;
     }
     if (isReadonly(target)) {
-        "production" !== 'production' &&
+        process.env.NODE_ENV !== 'production' &&
             warn$2("Delete operation on key \"".concat(key, "\" failed: target is readonly."));
         return;
     }
@@ -1490,7 +1663,7 @@ function del(target, key) {
     if (!ob) {
         return;
     }
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         ob.dep.notify({
             type: "delete" /* TriggerOpTypes.DELETE */,
             target: target,
@@ -1534,7 +1707,7 @@ function shallowReactive(target) {
 function makeReactive(target, shallow) {
     // if trying to observe a readonly proxy, return the readonly version.
     if (!isReadonly(target)) {
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             if (isArray(target)) {
                 warn$2("Avoid using Array as root value for ".concat(shallow ? "shallowReactive()" : "reactive()", " as it cannot be tracked in watch() or watchEffect(). Use ").concat(shallow ? "shallowRef()" : "ref()", " instead. This is a Vue-2-only limitation."));
             }
@@ -1544,7 +1717,7 @@ function makeReactive(target, shallow) {
             }
         }
         var ob = observe(target, shallow, isServerRendering() /* ssr mock reactivity */);
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && !ob) {
             if (target == null || isPrimitive(target)) {
                 warn$2("value cannot be made reactive: ".concat(String(target)));
             }
@@ -1612,10 +1785,10 @@ function createRef(rawValue, shallow) {
     return ref;
 }
 function triggerRef(ref) {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && !ref.dep) {
         warn$2("received object is not a triggerable ref.");
     }
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         ref.dep &&
             ref.dep.notify({
                 type: "set" /* TriggerOpTypes.SET */,
@@ -1671,7 +1844,7 @@ function proxyWithRefUnwrap(target, source, key) {
 function customRef(factory) {
     var dep = new Dep();
     var _a = factory(function () {
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             dep.depend({
                 target: ref,
                 type: "get" /* TrackOpTypes.GET */,
@@ -1682,7 +1855,7 @@ function customRef(factory) {
             dep.depend();
         }
     }, function () {
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             dep.notify({
                 target: ref,
                 type: "set" /* TriggerOpTypes.SET */,
@@ -1705,7 +1878,7 @@ function customRef(factory) {
     return ref;
 }
 function toRefs(object) {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && !isReactive(object)) {
         warn$2("toRefs() expects a reactive object but received a plain one.");
     }
     var ret = isArray(object) ? new Array(object.length) : {};
@@ -1739,7 +1912,7 @@ function readonly(target) {
 }
 function createReadonly(target, shallow) {
     if (!isPlainObject(target)) {
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             if (isArray(target)) {
                 warn$2("Vue 2 does not support readonly arrays.");
             }
@@ -1752,7 +1925,7 @@ function createReadonly(target, shallow) {
         }
         return target;
     }
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && !Object.isExtensible(target)) {
         warn$2("Vue 2 does not support creating readonly proxy for non-extensible object.");
     }
     // already a readonly object
@@ -1790,7 +1963,7 @@ function defineReadonlyProperty(proxy, target, key, shallow) {
             return shallow || !isPlainObject(val) ? val : readonly(val);
         },
         set: function () {
-            "production" !== 'production' &&
+            process.env.NODE_ENV !== 'production' &&
                 warn$2("Set operation on key \"".concat(key, "\" failed: target is readonly."));
         }
     });
@@ -1811,7 +1984,7 @@ function computed(getterOrOptions, debugOptions) {
     var onlyGetter = isFunction(getterOrOptions);
     if (onlyGetter) {
         getter = getterOrOptions;
-        setter =  false
+        setter = process.env.NODE_ENV !== 'production'
             ? function () {
                 warn$2('Write operation failed: computed value is readonly');
             }
@@ -1824,7 +1997,7 @@ function computed(getterOrOptions, debugOptions) {
     var watcher = isServerRendering()
         ? null
         : new Watcher(currentInstance, getter, noop, { lazy: true });
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && watcher && debugOptions) {
         watcher.onTrack = debugOptions.onTrack;
         watcher.onTrigger = debugOptions.onTrigger;
     }
@@ -1838,7 +2011,7 @@ function computed(getterOrOptions, debugOptions) {
                     watcher.evaluate();
                 }
                 if (Dep.target) {
-                    if (false) {
+                    if (process.env.NODE_ENV !== 'production' && Dep.target.onTrack) {
                         Dep.target.onTrack({
                             effect: Dep.target,
                             target: ref,
@@ -1865,7 +2038,7 @@ function computed(getterOrOptions, debugOptions) {
 
 var mark;
 var measure;
-if (false) {
+if (process.env.NODE_ENV !== 'production') {
     var perf_1 = inBrowser && window.performance;
     /* istanbul ignore if */
     if (perf_1 &&
@@ -1925,7 +2098,7 @@ function updateListeners(on, oldOn, add, remove, createOnceHandler, vm) {
         old = oldOn[name];
         event = normalizeEvent(name);
         if (isUndef(cur)) {
-            "production" !== 'production' &&
+            process.env.NODE_ENV !== 'production' &&
                 warn$2("Invalid handler for event \"".concat(event.name, "\": got ") + String(cur), vm);
         }
         else if (isUndef(old)) {
@@ -1995,7 +2168,7 @@ function extractPropsFromVNodeData(data, Ctor, tag) {
     if (isDef(attrs) || isDef(props)) {
         for (var key in propOptions) {
             var altKey = hyphenate(key);
-            if (false) {
+            if (process.env.NODE_ENV !== 'production') {
                 var keyInLowerCase = key.toLowerCase();
                 if (key !== keyInLowerCase && attrs && hasOwn(attrs, keyInLowerCase)) {
                     tip("Prop \"".concat(keyInLowerCase, "\" is passed to component ") +
@@ -2137,7 +2310,7 @@ function createElement$1(context, tag, data, children, normalizationType, always
 }
 function _createElement(context, tag, data, children, normalizationType) {
     if (isDef(data) && isDef(data.__ob__)) {
-        "production" !== 'production' &&
+        process.env.NODE_ENV !== 'production' &&
             warn$2("Avoid using observed data object as vnode data: ".concat(JSON.stringify(data), "\n") + 'Always create fresh vnode data objects in each render!', context);
         return createEmptyVNode();
     }
@@ -2150,7 +2323,7 @@ function _createElement(context, tag, data, children, normalizationType) {
         return createEmptyVNode();
     }
     // warn against non-primitive key
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && isDef(data) && isDef(data.key) && !isPrimitive(data.key)) {
         warn$2('Avoid using non-primitive value as key, ' +
             'use string/number value instead.', context);
     }
@@ -2172,7 +2345,10 @@ function _createElement(context, tag, data, children, normalizationType) {
         ns = (context.$vnode && context.$vnode.ns) || config.getTagNamespace(tag);
         if (config.isReservedTag(tag)) {
             // platform built-in elements
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' &&
+                isDef(data) &&
+                isDef(data.nativeOn) &&
+                data.tag !== 'component') {
                 warn$2("The .native modifier for v-on is only valid on components but it was used on <".concat(tag, ">."), context);
             }
             vnode = new VNode(config.parsePlatformTagName(tag), data, children, undefined, undefined, context);
@@ -2289,7 +2465,7 @@ function renderSlot(name, fallbackRender, props, bindObject) {
         // scoped slot
         props = props || {};
         if (bindObject) {
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && !isObject(bindObject)) {
                 warn$2('slot v-bind without argument expects an Object', this);
             }
             props = extend(extend({}, bindObject), props);
@@ -2352,7 +2528,7 @@ function checkKeyCodes(eventKeyCode, key, builtInKeyCode, eventKeyName, builtInK
 function bindObjectProps(data, tag, value, asProp, isSync) {
     if (value) {
         if (!isObject(value)) {
-            "production" !== 'production' &&
+            process.env.NODE_ENV !== 'production' &&
                 warn$2('v-bind without argument expects an Object or Array value', this);
         }
         else {
@@ -2437,7 +2613,7 @@ function markStaticNode(node, key, isOnce) {
 function bindObjectListeners(data, value) {
     if (value) {
         if (!isPlainObject(value)) {
-            "production" !== 'production' && warn$2('v-on without argument expects an Object value', this);
+            process.env.NODE_ENV !== 'production' && warn$2('v-on without argument expects an Object value', this);
         }
         else {
             var on = (data.on = data.on ? extend({}, data.on) : {});
@@ -2483,7 +2659,7 @@ function bindDynamicKeys(baseObj, values) {
         if (typeof key === 'string' && key) {
             baseObj[values[i]] = values[i + 1];
         }
-        else if (false) {
+        else if (process.env.NODE_ENV !== 'production' && key !== '' && key !== null) {
             // null is a special value for explicitly removing a binding
             warn$2("Invalid value for dynamic directive argument (expected string or null): ".concat(key), this);
         }
@@ -2663,7 +2839,7 @@ function initSetup(vm) {
         }
         else if (isObject(setupResult)) {
             // bindings
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && setupResult instanceof VNode) {
                 warn$2("setup() should not return VNodes directly - " +
                     "return a render function instead.");
             }
@@ -2674,7 +2850,7 @@ function initSetup(vm) {
                     if (!isReserved(key)) {
                         proxyWithRefUnwrap(vm, setupResult, key);
                     }
-                    else if (false) {
+                    else if (process.env.NODE_ENV !== 'production') {
                         warn$2("Avoid using variables that start with _ or $ in setup().");
                     }
                 }
@@ -2689,7 +2865,7 @@ function initSetup(vm) {
                 }
             }
         }
-        else if (false) {
+        else if (process.env.NODE_ENV !== 'production' && setupResult !== undefined) {
             warn$2("setup() should return an object. Received: ".concat(setupResult === null ? 'null' : typeof setupResult));
         }
     }
@@ -2717,7 +2893,7 @@ function createSetupContext(vm) {
         },
         emit: bind$1(vm.$emit, vm),
         expose: function (exposed) {
-            if (false) {
+            if (process.env.NODE_ENV !== 'production') {
                 if (exposeCalled) {
                     warn$2("expose() should be called only once per setup().", vm);
                 }
@@ -2798,7 +2974,7 @@ function useListeners() {
     return getContext().listeners;
 }
 function getContext() {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && !currentInstance) {
         warn$2("useContext() called without active instance.");
     }
     var vm = currentInstance;
@@ -2826,7 +3002,7 @@ function mergeDefaults(raw, defaults) {
         else if (opt === null) {
             props[key] = { default: defaults[key] };
         }
-        else if (false) {
+        else if (process.env.NODE_ENV !== 'production') {
             warn$2("props default key \"".concat(key, "\" has no corresponding declaration."));
         }
     }
@@ -2857,7 +3033,7 @@ function initRender(vm) {
     // they need to be reactive so that HOCs using them are always updated
     var parentData = parentVnode && parentVnode.data;
     /* istanbul ignore else */
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         defineReactive(vm, '$attrs', (parentData && parentData.attrs) || emptyObject, function () {
             !isUpdatingChildComponent && warn$2("$attrs is readonly.", vm);
         }, true);
@@ -2903,7 +3079,7 @@ function renderMixin(Vue) {
             // return error render result,
             // or previous vnode to prevent render error causing blank component
             /* istanbul ignore else */
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && vm.$options.renderError) {
                 try {
                     vnode = vm.$options.renderError.call(vm._renderProxy, vm.$createElement, e);
                 }
@@ -2926,7 +3102,7 @@ function renderMixin(Vue) {
         }
         // return empty vnode in case the render function errored out
         if (!(vnode instanceof VNode)) {
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && isArray(vnode)) {
                 warn$2('Multiple root nodes returned from render function. Render function ' +
                     'should return a single root node.', vm);
             }
@@ -3000,7 +3176,7 @@ function resolveAsyncComponent(factory, baseCtor) {
             }
         });
         var reject_1 = once(function (reason) {
-            "production" !== 'production' &&
+            process.env.NODE_ENV !== 'production' &&
                 warn$2("Failed to resolve async component: ".concat(String(factory)) +
                     (reason ? "\nReason: ".concat(reason) : ''));
             if (isDef(factory.errorComp)) {
@@ -3042,7 +3218,7 @@ function resolveAsyncComponent(factory, baseCtor) {
                     timerTimeout_1 = setTimeout(function () {
                         timerTimeout_1 = null;
                         if (isUndef(factory.resolved)) {
-                            reject_1( false ? "timeout (".concat(res_1.timeout, "ms)") : null);
+                            reject_1(process.env.NODE_ENV !== 'production' ? "timeout (".concat(res_1.timeout, "ms)") : null);
                         }
                     }, res_1.timeout);
                 }
@@ -3161,7 +3337,7 @@ function eventsMixin(Vue) {
     };
     Vue.prototype.$emit = function (event) {
         var vm = this;
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             var lowerCaseEvent = event.toLowerCase();
             if (lowerCaseEvent !== event && vm._events[lowerCaseEvent]) {
                 tip("Event \"".concat(lowerCaseEvent, "\" is emitted in component ") +
@@ -3218,7 +3394,7 @@ var EffectScope = /** @class */ (function () {
                 activeEffectScope = currentEffectScope;
             }
         }
-        else if (false) {
+        else if (process.env.NODE_ENV !== 'production') {
             warn$2("cannot run an inactive effect scope.");
         }
     };
@@ -3284,7 +3460,7 @@ function onScopeDispose(fn) {
     if (activeEffectScope) {
         activeEffectScope.cleanups.push(fn);
     }
-    else if (false) {
+    else if (process.env.NODE_ENV !== 'production') {
         warn$2("onScopeDispose() is called when there is no active effect scope" +
             " to be associated with.");
     }
@@ -3407,7 +3583,7 @@ function mountComponent(vm, el, hydrating) {
     if (!vm.$options.render) {
         // @ts-expect-error invalid type
         vm.$options.render = createEmptyVNode;
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             /* istanbul ignore if */
             if ((vm.$options.template && vm.$options.template.charAt(0) !== '#') ||
                 vm.$options.el ||
@@ -3424,7 +3600,7 @@ function mountComponent(vm, el, hydrating) {
     callHook$1(vm, 'beforeMount');
     var updateComponent;
     /* istanbul ignore if */
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && config.performance && mark) {
         updateComponent = function () {
             var name = vm._name;
             var id = vm._uid;
@@ -3452,7 +3628,7 @@ function mountComponent(vm, el, hydrating) {
             }
         }
     };
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         watcherOptions.onTrack = function (e) { return callHook$1(vm, 'renderTracked', [e]); };
         watcherOptions.onTrigger = function (e) { return callHook$1(vm, 'renderTriggered', [e]); };
     }
@@ -3477,7 +3653,7 @@ function mountComponent(vm, el, hydrating) {
     return vm;
 }
 function updateChildComponent(vm, propsData, listeners, parentVnode, renderChildren) {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         isUpdatingChildComponent = true;
     }
     // determine whether component has slot children
@@ -3544,7 +3720,7 @@ function updateChildComponent(vm, propsData, listeners, parentVnode, renderChild
         vm.$slots = resolveSlots(renderChildren, parentVnode.context);
         vm.$forceUpdate();
     }
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         isUpdatingChildComponent = false;
     }
 }
@@ -3626,7 +3802,7 @@ var index$1 = 0;
 function resetSchedulerState() {
     index$1 = queue.length = activatedChildren.length = 0;
     has = {};
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         circular = {};
     }
     waiting = flushing = false;
@@ -3694,7 +3870,7 @@ function flushSchedulerQueue() {
         has[id] = null;
         watcher.run();
         // in dev build, check and stop circular updates.
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && has[id] != null) {
             circular[id] = (circular[id] || 0) + 1;
             if (circular[id] > MAX_UPDATE_COUNT) {
                 warn$2('You may have an infinite update loop ' +
@@ -3774,7 +3950,7 @@ function queueWatcher(watcher) {
     // queue the flush
     if (!waiting) {
         waiting = true;
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && !config.async) {
             flushSchedulerQueue();
             return;
         }
@@ -3791,18 +3967,18 @@ function watchEffect(effect, options) {
     return doWatch(effect, null, options);
 }
 function watchPostEffect(effect, options) {
-    return doWatch(effect, null, ( false
+    return doWatch(effect, null, (process.env.NODE_ENV !== 'production'
         ? __assign(__assign({}, options), { flush: 'post' }) : { flush: 'post' }));
 }
 function watchSyncEffect(effect, options) {
-    return doWatch(effect, null, ( false
+    return doWatch(effect, null, (process.env.NODE_ENV !== 'production'
         ? __assign(__assign({}, options), { flush: 'sync' }) : { flush: 'sync' }));
 }
 // initial value for watchers to trigger on undefined initial values
 var INITIAL_WATCHER_VALUE = {};
 // implementation
 function watch(source, cb, options) {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && typeof cb !== 'function') {
         warn$2("`watch(fn, options?)` signature has been moved to a separate API. " +
             "Use `watchEffect(fn, options?)` instead. `watch` now only " +
             "supports `watch(source, cb, options?) signature.");
@@ -3811,7 +3987,7 @@ function watch(source, cb, options) {
 }
 function doWatch(source, cb, _a) {
     var _b = _a === void 0 ? emptyObject : _a, immediate = _b.immediate, deep = _b.deep, _c = _b.flush, flush = _c === void 0 ? 'pre' : _c, onTrack = _b.onTrack, onTrigger = _b.onTrigger;
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && !cb) {
         if (immediate !== undefined) {
             warn$2("watch() \"immediate\" option is only respected when using the " +
                 "watch(source, callback, options?) signature.");
@@ -3863,7 +4039,7 @@ function doWatch(source, cb, _a) {
                     return call(s, WATCHER_GETTER);
                 }
                 else {
-                    "production" !== 'production' && warnInvalidSource(s);
+                    process.env.NODE_ENV !== 'production' && warnInvalidSource(s);
                 }
             });
         };
@@ -3888,7 +4064,7 @@ function doWatch(source, cb, _a) {
     }
     else {
         getter = noop;
-        "production" !== 'production' && warnInvalidSource(source);
+        process.env.NODE_ENV !== 'production' && warnInvalidSource(source);
     }
     if (cb && deep) {
         var baseGetter_1 = getter;
@@ -3976,7 +4152,7 @@ function doWatch(source, cb, _a) {
             }
         };
     }
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         watcher.onTrack = onTrack;
         watcher.onTrigger = onTrigger;
     }
@@ -4002,7 +4178,7 @@ function doWatch(source, cb, _a) {
 
 function provide(key, value) {
     if (!currentInstance) {
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             warn$2("provide() can only be used inside setup().");
         }
     }
@@ -4045,11 +4221,11 @@ function inject(key, defaultValue, treatDefaultAsFactory) {
                 ? defaultValue.call(instance)
                 : defaultValue;
         }
-        else if (false) {
+        else if (process.env.NODE_ENV !== 'production') {
             warn$2("injection \"".concat(String(key), "\" not found."));
         }
     }
-    else if (false) {
+    else if (process.env.NODE_ENV !== 'production') {
         warn$2("inject() can only be used inside setup() or functional components.");
     }
 }
@@ -4060,7 +4236,7 @@ function inject(key, defaultValue, treatDefaultAsFactory) {
  */
 function h(type, props, children) {
     if (!currentInstance) {
-        "production" !== 'production' &&
+        process.env.NODE_ENV !== 'production' &&
             warn$2("globally imported h() can only be invoked when there is an active " +
                 "component instance, e.g. synchronously in a component's render or setup function.");
     }
@@ -4126,7 +4302,7 @@ function globalHandleError(err, vm, info) {
     logError(err, vm, info);
 }
 function logError(err, vm, info) {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         warn$2("Error in ".concat(info, ": \"").concat(err.toString(), "\""), vm);
     }
     /* istanbul ignore else */
@@ -4252,12 +4428,12 @@ function useCssModule(name) {
     /* istanbul ignore else */
     {
         if (!currentInstance) {
-            "production" !== 'production' && warn$2("useCssModule must be called inside setup()");
+            process.env.NODE_ENV !== 'production' && warn$2("useCssModule must be called inside setup()");
             return emptyObject;
         }
         var mod = currentInstance[name];
         if (!mod) {
-            "production" !== 'production' &&
+            process.env.NODE_ENV !== 'production' &&
                 warn$2("Current instance does not have CSS module named \"".concat(name, "\"."));
             return emptyObject;
         }
@@ -4274,7 +4450,7 @@ function useCssVars(getter) {
         return;
     var instance = currentInstance;
     if (!instance) {
-        "production" !== 'production' &&
+        process.env.NODE_ENV !== 'production' &&
             warn$2("useCssVars is called without current active component instance.");
         return;
     }
@@ -4303,7 +4479,7 @@ function defineAsyncComponent(source) {
     _b = source.suspensible, // undefined = never times out
     suspensible = _b === void 0 ? false : _b, // in Vue 3 default is true
     userOnError = source.onError;
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && suspensible) {
         warn$2("The suspensible option for async components is not supported in Vue2. It is ignored.");
     }
     var pendingRequest = null;
@@ -4335,7 +4511,7 @@ function defineAsyncComponent(source) {
                     if (thisRequest !== pendingRequest && pendingRequest) {
                         return pendingRequest;
                     }
-                    if (false) {
+                    if (process.env.NODE_ENV !== 'production' && !comp) {
                         warn$2("Async component loader resolved to undefined. " +
                             "If you are using retry(), make sure to return its return value.");
                     }
@@ -4344,7 +4520,7 @@ function defineAsyncComponent(source) {
                         (comp.__esModule || comp[Symbol.toStringTag] === 'Module')) {
                         comp = comp.default;
                     }
-                    if (false) {
+                    if (process.env.NODE_ENV !== 'production' && comp && !isObject(comp) && !isFunction(comp)) {
                         throw new Error("Invalid async component load result: ".concat(comp));
                     }
                     return comp;
@@ -4366,7 +4542,7 @@ function createLifeCycle(hookName) {
     return function (fn, target) {
         if (target === void 0) { target = currentInstance; }
         if (!target) {
-            "production" !== 'production' &&
+            process.env.NODE_ENV !== 'production' &&
                 warn$2("".concat(formatName(hookName), " is called when there is no active component instance to be ") +
                     "associated with. " +
                     "Lifecycle injection APIs can only be used during execution of setup().");
@@ -4486,7 +4662,7 @@ var Watcher = /** @class */ (function () {
             this.lazy = !!options.lazy;
             this.sync = !!options.sync;
             this.before = options.before;
-            if (false) {
+            if (process.env.NODE_ENV !== 'production') {
                 this.onTrack = options.onTrack;
                 this.onTrigger = options.onTrigger;
             }
@@ -4503,7 +4679,7 @@ var Watcher = /** @class */ (function () {
         this.newDeps = [];
         this.depIds = new _Set();
         this.newDepIds = new _Set();
-        this.expression =  false ? expOrFn.toString() : '';
+        this.expression = process.env.NODE_ENV !== 'production' ? expOrFn.toString() : '';
         // parse expression for getter
         if (isFunction(expOrFn)) {
             this.getter = expOrFn;
@@ -4512,7 +4688,7 @@ var Watcher = /** @class */ (function () {
             this.getter = parsePath(expOrFn);
             if (!this.getter) {
                 this.getter = noop;
-                "production" !== 'production' &&
+                process.env.NODE_ENV !== 'production' &&
                     warn$2("Failed watching path: \"".concat(expOrFn, "\" ") +
                         'Watcher only accepts simple dot-delimited paths. ' +
                         'For full control, use a function instead.', vm);
@@ -4713,7 +4889,7 @@ function initProps$1(vm, propsOptions) {
         keys.push(key);
         var value = validateProp(key, propsOptions, propsData, vm);
         /* istanbul ignore else */
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             var hyphenatedKey = hyphenate(key);
             if (isReservedAttribute(hyphenatedKey) ||
                 config.isReservedAttr(hyphenatedKey)) {
@@ -4748,7 +4924,7 @@ function initData(vm) {
     data = vm._data = isFunction(data) ? getData(data, vm) : data || {};
     if (!isPlainObject(data)) {
         data = {};
-        "production" !== 'production' &&
+        process.env.NODE_ENV !== 'production' &&
             warn$2('data functions should return an object:\n' +
                 'https://v2.vuejs.org/v2/guide/components.html#data-Must-Be-a-Function', vm);
     }
@@ -4759,13 +4935,13 @@ function initData(vm) {
     var i = keys.length;
     while (i--) {
         var key = keys[i];
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             if (methods && hasOwn(methods, key)) {
                 warn$2("Method \"".concat(key, "\" has already been defined as a data property."), vm);
             }
         }
         if (props && hasOwn(props, key)) {
-            "production" !== 'production' &&
+            process.env.NODE_ENV !== 'production' &&
                 warn$2("The data property \"".concat(key, "\" is already declared as a prop. ") +
                     "Use prop default value instead.", vm);
         }
@@ -4800,7 +4976,7 @@ function initComputed$1(vm, computed) {
     for (var key in computed) {
         var userDef = computed[key];
         var getter = isFunction(userDef) ? userDef : userDef.get;
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && getter == null) {
             warn$2("Getter is missing for computed property \"".concat(key, "\"."), vm);
         }
         if (!isSSR) {
@@ -4813,7 +4989,7 @@ function initComputed$1(vm, computed) {
         if (!(key in vm)) {
             defineComputed(vm, key, userDef);
         }
-        else if (false) {
+        else if (process.env.NODE_ENV !== 'production') {
             if (key in vm.$data) {
                 warn$2("The computed property \"".concat(key, "\" is already defined in data."), vm);
             }
@@ -4842,7 +5018,7 @@ function defineComputed(target, key, userDef) {
             : noop;
         sharedPropertyDefinition.set = userDef.set || noop;
     }
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && sharedPropertyDefinition.set === noop) {
         sharedPropertyDefinition.set = function () {
             warn$2("Computed property \"".concat(key, "\" was assigned to but it has no setter."), this);
         };
@@ -4857,7 +5033,7 @@ function createComputedGetter(key) {
                 watcher.evaluate();
             }
             if (Dep.target) {
-                if (false) {
+                if (process.env.NODE_ENV !== 'production' && Dep.target.onTrack) {
                     Dep.target.onTrack({
                         effect: Dep.target,
                         target: this,
@@ -4879,7 +5055,7 @@ function createGetterInvoker(fn) {
 function initMethods(vm, methods) {
     var props = vm.$options.props;
     for (var key in methods) {
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             if (typeof methods[key] !== 'function') {
                 warn$2("Method \"".concat(key, "\" has type \"").concat(typeof methods[key], "\" in the component definition. ") +
                     "Did you reference the function correctly?", vm);
@@ -4930,7 +5106,7 @@ function stateMixin(Vue) {
     propsDef.get = function () {
         return this._props;
     };
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         dataDef.set = function () {
             warn$2('Avoid replacing instance root $data. ' +
                 'Use nested data properties instead.', this);
@@ -4988,7 +5164,7 @@ function initInjections(vm) {
         toggleObserving(false);
         Object.keys(result).forEach(function (key) {
             /* istanbul ignore else */
-            if (false) {
+            if (process.env.NODE_ENV !== 'production') {
                 defineReactive(vm, key, result[key], function () {
                     warn$2("Avoid mutating an injected value directly since the changes will be " +
                         "overwritten whenever the provided component re-renders. " +
@@ -5022,7 +5198,7 @@ function resolveInject(inject, vm) {
                     ? provideDefault.call(vm)
                     : provideDefault;
             }
-            else if (false) {
+            else if (process.env.NODE_ENV !== 'production') {
                 warn$2("Injection \"".concat(key, "\" not found"), vm);
             }
         }
@@ -5038,7 +5214,7 @@ function initMixin$1(Vue) {
         vm._uid = uid++;
         var startTag, endTag;
         /* istanbul ignore if */
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && config.performance && mark) {
             startTag = "vue-perf-start:".concat(vm._uid);
             endTag = "vue-perf-end:".concat(vm._uid);
             mark(startTag);
@@ -5065,7 +5241,7 @@ function initMixin$1(Vue) {
             vm.$options = mergeOptions(resolveConstructorOptions(vm.constructor), options || {}, vm);
         }
         /* istanbul ignore else */
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             initProxy(vm);
         }
         else {
@@ -5082,7 +5258,7 @@ function initMixin$1(Vue) {
         initProvide(vm); // resolve provide after data/props
         callHook$1(vm, 'created');
         /* istanbul ignore if */
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && config.performance && mark) {
             vm._name = formatComponentName(vm, false);
             mark(endTag);
             measure("vue ".concat(vm._name, " init"), startTag, endTag);
@@ -5244,7 +5420,7 @@ function cloneAndMarkFunctionalResult(vnode, data, contextVm, options, renderCon
     var clone = cloneVNode(vnode);
     clone.fnContext = contextVm;
     clone.fnOptions = options;
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         (clone.devtoolsMeta = clone.devtoolsMeta || {}).renderContext =
             renderContext;
     }
@@ -5331,7 +5507,7 @@ function createComponent(Ctor, data, context, children, tag) {
     // if at this stage it's not a constructor or an async component factory,
     // reject.
     if (typeof Ctor !== 'function') {
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             warn$2("Invalid Component definition: ".concat(String(Ctor)), context);
         }
         return;
@@ -5459,7 +5635,7 @@ var warn$2 = noop;
 var tip = noop;
 var generateComponentTrace; // work around flow check
 var formatComponentName;
-if (false) {
+if (process.env.NODE_ENV !== 'production') {
     var hasConsole_1 = typeof console !== 'undefined';
     var classifyRE_1 = /(?:^|[-_])(\w)/g;
     var classify_1 = function (str) {
@@ -5553,7 +5729,7 @@ var strats = config.optionMergeStrategies;
 /**
  * Options with restrictions
  */
-if (false) {
+if (process.env.NODE_ENV !== 'production') {
     strats.el = strats.propsData = function (parent, child, vm, key) {
         if (!vm) {
             warn$2("option \"".concat(key, "\" can only be used during instance ") +
@@ -5633,7 +5809,7 @@ function mergeDataOrFn(parentVal, childVal, vm) {
 strats.data = function (parentVal, childVal, vm) {
     if (!vm) {
         if (childVal && typeof childVal !== 'function') {
-            "production" !== 'production' &&
+            process.env.NODE_ENV !== 'production' &&
                 warn$2('The "data" option should be a function ' +
                     'that returns a per-instance value in component ' +
                     'definitions.', vm);
@@ -5678,7 +5854,7 @@ LIFECYCLE_HOOKS.forEach(function (hook) {
 function mergeAssets(parentVal, childVal, vm, key) {
     var res = Object.create(parentVal || null);
     if (childVal) {
-        "production" !== 'production' && assertObjectType(key, childVal, vm);
+        process.env.NODE_ENV !== 'production' && assertObjectType(key, childVal, vm);
         return extend(res, childVal);
     }
     else {
@@ -5705,7 +5881,7 @@ strats.watch = function (parentVal, childVal, vm, key) {
     /* istanbul ignore if */
     if (!childVal)
         return Object.create(parentVal || null);
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         assertObjectType(key, childVal, vm);
     }
     if (!parentVal)
@@ -5730,7 +5906,7 @@ strats.props =
         strats.inject =
             strats.computed =
                 function (parentVal, childVal, vm, key) {
-                    if (childVal && "production" !== 'production') {
+                    if (childVal && process.env.NODE_ENV !== 'production') {
                         assertObjectType(key, childVal, vm);
                     }
                     if (!parentVal)
@@ -5799,7 +5975,7 @@ function normalizeProps(options, vm) {
                 name = camelize(val);
                 res[name] = { type: null };
             }
-            else if (false) {
+            else if (process.env.NODE_ENV !== 'production') {
                 warn$2('props must be strings when using array syntax.');
             }
         }
@@ -5811,7 +5987,7 @@ function normalizeProps(options, vm) {
             res[name] = isPlainObject(val) ? val : { type: val };
         }
     }
-    else if (false) {
+    else if (process.env.NODE_ENV !== 'production') {
         warn$2("Invalid value for option \"props\": expected an Array or an Object, " +
             "but got ".concat(toRawType(props), "."), vm);
     }
@@ -5838,7 +6014,7 @@ function normalizeInject(options, vm) {
                 : { from: val };
         }
     }
-    else if (false) {
+    else if (process.env.NODE_ENV !== 'production') {
         warn$2("Invalid value for option \"inject\": expected an Array or an Object, " +
             "but got ".concat(toRawType(inject), "."), vm);
     }
@@ -5868,7 +6044,7 @@ function assertObjectType(name, value, vm) {
  * Core utility used in both instantiation and inheritance.
  */
 function mergeOptions(parent, child, vm) {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         checkComponents(child);
     }
     if (isFunction(child)) {
@@ -5930,7 +6106,7 @@ function resolveAsset(options, type, id, warnMissing) {
         return assets[PascalCaseId];
     // fallback to prototype chain
     var res = assets[id] || assets[camelizedId] || assets[PascalCaseId];
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && warnMissing && !res) {
         warn$2('Failed to resolve ' + type.slice(0, -1) + ': ' + id);
     }
     return res;
@@ -5965,7 +6141,7 @@ function validateProp(key, propOptions, propsData, vm) {
         observe(value);
         toggleObserving(prevShouldObserve);
     }
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         assertProp(prop, key, value, vm, absent);
     }
     return value;
@@ -5980,7 +6156,7 @@ function getPropDefaultValue(vm, prop, key) {
     }
     var def = prop.default;
     // warn against non-factory defaults for Object & Array
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && isObject(def)) {
         warn$2('Invalid default value for prop "' +
             key +
             '": ' +
@@ -6136,7 +6312,7 @@ function isBoolean() {
 }
 
 function Vue(options) {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && !(this instanceof Vue)) {
         warn$2('Vue is a constructor and should be called with the `new` keyword');
     }
     this._init(options);
@@ -6199,7 +6375,7 @@ function initExtend(Vue) {
             return cachedCtors[SuperId];
         }
         var name = getComponentName(extendOptions) || getComponentName(Super.options);
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && name) {
             validateComponentName(name);
         }
         var Sub = function VueComponent(options) {
@@ -6268,7 +6444,7 @@ function initAssetRegisters(Vue) {
             }
             else {
                 /* istanbul ignore if */
-                if (false) {
+                if (process.env.NODE_ENV !== 'production' && type === 'component') {
                     validateComponentName(id);
                 }
                 if (type === 'component' && isPlainObject(definition)) {
@@ -6423,7 +6599,7 @@ function initGlobalAPI(Vue) {
     // config
     var configDef = {};
     configDef.get = function () { return config; };
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         configDef.set = function () {
             warn$2('Do not replace the Vue.config object, set individual fields instead.');
         };
@@ -6653,7 +6829,7 @@ function query(el) {
     if (typeof el === 'string') {
         var selected = document.querySelector(el);
         if (!selected) {
-            "production" !== 'production' && warn$2('Cannot find element: ' + el);
+            process.env.NODE_ENV !== 'production' && warn$2('Cannot find element: ' + el);
             return document.createElement('div');
         }
         return selected;
@@ -6790,7 +6966,7 @@ function registerRef(vnode, isRemoval) {
             }
             ref.value = value;
         }
-        else if (false) {
+        else if (process.env.NODE_ENV !== 'production') {
             warn$2("Invalid template ref type: ".concat(typeof ref));
         }
     }
@@ -6907,7 +7083,7 @@ function createPatchFunction(backend) {
         var children = vnode.children;
         var tag = vnode.tag;
         if (isDef(tag)) {
-            if (false) {
+            if (process.env.NODE_ENV !== 'production') {
                 if (data && data.pre) {
                     creatingElmInVPre++;
                 }
@@ -6928,7 +7104,7 @@ function createPatchFunction(backend) {
                 invokeCreateHooks(vnode, insertedVnodeQueue);
             }
             insert(parentElm, vnode.elm, refElm);
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && data && data.pre) {
                 creatingElmInVPre--;
             }
         }
@@ -7015,7 +7191,7 @@ function createPatchFunction(backend) {
     }
     function createChildren(vnode, children, insertedVnodeQueue) {
         if (isArray(children)) {
-            if (false) {
+            if (process.env.NODE_ENV !== 'production') {
                 checkDuplicateKeys(children);
             }
             for (var i_1 = 0; i_1 < children.length; ++i_1) {
@@ -7151,7 +7327,7 @@ function createPatchFunction(backend) {
         // to ensure removed elements stay in correct relative positions
         // during leaving transitions
         var canMove = !removeOnly;
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             checkDuplicateKeys(newCh);
         }
         while (oldStartIdx <= oldEndIdx && newStartIdx <= newEndIdx) {
@@ -7291,7 +7467,7 @@ function createPatchFunction(backend) {
                     updateChildren(elm, oldCh, ch, insertedVnodeQueue, removeOnly);
             }
             else if (isDef(ch)) {
-                if (false) {
+                if (process.env.NODE_ENV !== 'production') {
                     checkDuplicateKeys(ch);
                 }
                 if (isDef(oldVnode.text))
@@ -7342,7 +7518,7 @@ function createPatchFunction(backend) {
             return true;
         }
         // assert node match
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             if (!assertNodeMatch(elm, vnode, inVPre)) {
                 return false;
             }
@@ -7369,7 +7545,9 @@ function createPatchFunction(backend) {
                         isDef((i = i.innerHTML))) {
                         if (i !== elm.innerHTML) {
                             /* istanbul ignore if */
-                            if (false) {
+                            if (process.env.NODE_ENV !== 'production' &&
+                                typeof console !== 'undefined' &&
+                                !hydrationBailed) {
                                 hydrationBailed = true;
                                 console.warn('Parent: ', elm);
                                 console.warn('server innerHTML: ', i);
@@ -7394,7 +7572,9 @@ function createPatchFunction(backend) {
                         // longer than the virtual children list.
                         if (!childrenMatch || childNode) {
                             /* istanbul ignore if */
-                            if (false) {
+                            if (process.env.NODE_ENV !== 'production' &&
+                                typeof console !== 'undefined' &&
+                                !hydrationBailed) {
                                 hydrationBailed = true;
                                 console.warn('Parent: ', elm);
                                 console.warn('Mismatching childNodes vs. VNodes: ', elm.childNodes, children);
@@ -7468,7 +7648,7 @@ function createPatchFunction(backend) {
                             invokeInsertHook(vnode, insertedVnodeQueue, true);
                             return oldVnode;
                         }
-                        else if (false) {
+                        else if (process.env.NODE_ENV !== 'production') {
                             warn$2('The client-side rendered virtual DOM tree is not matching ' +
                                 'server-rendered content. This is likely caused by incorrect ' +
                                 'HTML markup, for example nesting block-level elements inside ' +
@@ -7950,7 +8130,7 @@ function addHandler(el, name, value, modifiers, important, warn, range, dynamic)
     modifiers = modifiers || emptyObject;
     // warn prevent and passive modifier
     /* istanbul ignore if */
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && warn && modifiers.prevent && modifiers.passive) {
         warn("passive and prevent can't be used together. " +
             "Passive handler can't prevent default event.", range);
     }
@@ -8208,7 +8388,7 @@ function model$1(el, dir, _warn) {
     var modifiers = dir.modifiers;
     var tag = el.tag;
     var type = el.attrsMap.type;
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         // inputs with type="file" are read only and setting the input's
         // value will throw an error.
         if (tag === 'input' && type === 'file') {
@@ -8238,7 +8418,7 @@ function model$1(el, dir, _warn) {
         // component v-model doesn't need extra runtime
         return false;
     }
-    else if (false) {
+    else if (process.env.NODE_ENV !== 'production') {
         warn$1("<".concat(el.tag, " v-model=\"").concat(value, "\">: ") +
             "v-model is not supported on this element type. " +
             "If you are working with contenteditable, it's recommended to " +
@@ -8289,7 +8469,7 @@ function genDefaultModel(el, value, modifiers) {
     var type = el.attrsMap.type;
     // warn if v-bind:value conflicts with v-model
     // except for inputs with v-bind:type
-    if (false) {
+    if (process.env.NODE_ENV !== 'production') {
         var value_1 = el.attrsMap['v-bind:value'] || el.attrsMap[':value'];
         var typeBinding = el.attrsMap['v-bind:type'] || el.attrsMap[':type'];
         if (value_1 && !typeBinding) {
@@ -8927,7 +9107,7 @@ function enter(vnode, toggleDisplay) {
         ? appearCancelled || enterCancelled
         : enterCancelled;
     var explicitEnterDuration = toNumber(isObject(duration) ? duration.enter : duration);
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && explicitEnterDuration != null) {
         checkDuration(explicitEnterDuration, 'enter', vnode);
     }
     var expectsCSS = css !== false && !isIE9;
@@ -9010,7 +9190,7 @@ function leave(vnode, rm) {
     var expectsCSS = css !== false && !isIE9;
     var userWantsControl = getHookArgumentsLength(leave);
     var explicitLeaveDuration = toNumber(isObject(duration) ? duration.leave : duration);
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && isDef(explicitLeaveDuration)) {
         checkDuration(explicitLeaveDuration, 'leave', vnode);
     }
     var cb = (el._leaveCb = once(function () {
@@ -9223,7 +9403,7 @@ function actuallySetSelected(el, binding, vm) {
     var value = binding.value;
     var isMultiple = el.multiple;
     if (isMultiple && !Array.isArray(value)) {
-        "production" !== 'production' &&
+        process.env.NODE_ENV !== 'production' &&
             warn$2("<select multiple v-model=\"".concat(binding.expression, "\"> ") +
                 "expects an Array value for its binding, but got ".concat(Object.prototype.toString
                     .call(value)
@@ -9415,13 +9595,13 @@ var Transition = {
             return;
         }
         // warn multiple elements
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && children.length > 1) {
             warn$2('<transition> can only be used on a single element. Use ' +
                 '<transition-group> for lists.', this.$parent);
         }
         var mode = this.mode;
         // warn invalid mode
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && mode && mode !== 'in-out' && mode !== 'out-in') {
             warn$2('invalid <transition> mode: ' + mode, this.$parent);
         }
         var rawChild = children[0];
@@ -9539,7 +9719,7 @@ var TransitionGroup = {
                     map[c.key] = c;
                     (c.data || (c.data = {})).transition = transitionData;
                 }
-                else if (false) {
+                else if (process.env.NODE_ENV !== 'production') {
                     var opts = c.componentOptions;
                     var name_1 = opts
                         ? getComponentName(opts.Ctor.options) || opts.tag || ''
@@ -9687,13 +9867,16 @@ if (inBrowser) {
             if (devtools) {
                 devtools.emit('init', Vue);
             }
-            else if (false) {
+            else if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
                 // @ts-expect-error
                 console[console.info ? 'info' : 'log']('Download the Vue Devtools extension for a better development experience:\n' +
                     'https://github.com/vuejs/vue-devtools');
             }
         }
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' &&
+            process.env.NODE_ENV !== 'test' &&
+            config.productionTip !== false &&
+            typeof console !== 'undefined') {
             // @ts-expect-error
             console[console.info ? 'info' : 'log']("You are running Vue in development mode.\n" +
                 "Make sure to turn on production mode when deploying for production.\n" +
@@ -9745,7 +9928,7 @@ function parseText(text, delimiters) {
 function transformNode$1(el, options) {
     var warn = options.warn || baseWarn;
     var staticClass = getAndRemoveAttr(el, 'class');
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && staticClass) {
         var res = parseText(staticClass, options.delimiters);
         if (res) {
             warn("class=\"".concat(staticClass, "\": ") +
@@ -9783,7 +9966,7 @@ function transformNode(el, options) {
     var staticStyle = getAndRemoveAttr(el, 'style');
     if (staticStyle) {
         /* istanbul ignore if */
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             var res = parseText(staticStyle, options.delimiters);
             if (res) {
                 warn("style=\"".concat(staticStyle, "\": ") +
@@ -9983,7 +10166,7 @@ function parseHTML(html, options) {
         }
         if (html === last) {
             options.chars && options.chars(html);
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && !stack.length && options.warn) {
                 options.warn("Mal-formatted tag at end of template: \"".concat(html, "\""), {
                     start: index + html.length
                 });
@@ -10051,7 +10234,7 @@ function parseHTML(html, options) {
                 name: args[1],
                 value: decodeAttr(value, shouldDecodeNewlines)
             };
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && options.outputSourceRange) {
                 attrs[i].start = args.start + args[0].match(/^\s*/).length;
                 attrs[i].end = args.end;
             }
@@ -10092,7 +10275,7 @@ function parseHTML(html, options) {
         if (pos >= 0) {
             // Close all the open elements, up the stack
             for (var i = stack.length - 1; i >= pos; i--) {
-                if (false) {
+                if (process.env.NODE_ENV !== 'production' && (i > pos || !tagName) && options.warn) {
                     options.warn("tag <".concat(stack[i].tag, "> has no matching end tag."), {
                         start: stack[i].start,
                         end: stack[i].end
@@ -10200,7 +10383,7 @@ function parse(template, options) {
         if (!stack.length && element !== root) {
             // allow root elements with v-if, v-else-if and v-else
             if (root.if && (element.elseif || element.else)) {
-                if (false) {
+                if (process.env.NODE_ENV !== 'production') {
                     checkRootConstraints(element);
                 }
                 addIfCondition(root, {
@@ -10208,7 +10391,7 @@ function parse(template, options) {
                     block: element
                 });
             }
-            else if (false) {
+            else if (process.env.NODE_ENV !== 'production') {
                 warnOnce("Component template should contain exactly one root element. " +
                     "If you are using v-if on multiple elements, " +
                     "use v-else-if to chain them instead.", { start: element.start });
@@ -10290,7 +10473,7 @@ function parse(template, options) {
             if (ns) {
                 element.ns = ns;
             }
-            if (false) {
+            if (process.env.NODE_ENV !== 'production') {
                 if (options.outputSourceRange) {
                     element.start = start;
                     element.end = end;
@@ -10313,7 +10496,7 @@ function parse(template, options) {
             }
             if (isForbiddenTag(element) && !isServerRendering()) {
                 element.forbidden = true;
-                "production" !== 'production' &&
+                process.env.NODE_ENV !== 'production' &&
                     warn('Templates should only be responsible for mapping the state to the ' +
                         'UI. Avoid placing tags with side-effects in your templates, such as ' +
                         "<".concat(tag, ">") +
@@ -10343,7 +10526,7 @@ function parse(template, options) {
             }
             if (!root) {
                 root = element;
-                if (false) {
+                if (process.env.NODE_ENV !== 'production') {
                     checkRootConstraints(root);
                 }
             }
@@ -10360,14 +10543,14 @@ function parse(template, options) {
             // pop stack
             stack.length -= 1;
             currentParent = stack[stack.length - 1];
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && options.outputSourceRange) {
                 element.end = end;
             }
             closeElement(element);
         },
         chars: function (text, start, end) {
             if (!currentParent) {
-                if (false) {
+                if (process.env.NODE_ENV !== 'production') {
                     if (text === template) {
                         warnOnce('Component template requires a root element, rather than just text.', { start: start });
                     }
@@ -10433,7 +10616,7 @@ function parse(template, options) {
                     };
                 }
                 if (child) {
-                    if (false) {
+                    if (process.env.NODE_ENV !== 'production' && options.outputSourceRange) {
                         child.start = start;
                         child.end = end;
                     }
@@ -10450,7 +10633,7 @@ function parse(template, options) {
                     text: text,
                     isComment: true
                 };
-                if (false) {
+                if (process.env.NODE_ENV !== 'production' && options.outputSourceRange) {
                     child.start = start;
                     child.end = end;
                 }
@@ -10505,7 +10688,7 @@ function processElement(element, options) {
 function processKey(el) {
     var exp = getBindingAttr(el, 'key');
     if (exp) {
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             if (el.tag === 'template') {
                 warn("<template> cannot be keyed. Place the key on real elements instead.", getRawBindingAttr(el, 'key'));
             }
@@ -10538,7 +10721,7 @@ function processFor(el) {
         if (res) {
             extend(el, res);
         }
-        else if (false) {
+        else if (process.env.NODE_ENV !== 'production') {
             warn("Invalid v-for expression: ".concat(exp), el.rawAttrsMap['v-for']);
         }
     }
@@ -10590,7 +10773,7 @@ function processIfConditions(el, parent) {
             block: el
         });
     }
-    else if (false) {
+    else if (process.env.NODE_ENV !== 'production') {
         warn("v-".concat(el.elseif ? 'else-if="' + el.elseif + '"' : 'else', " ") +
             "used on element <".concat(el.tag, "> without corresponding v-if."), el.rawAttrsMap[el.elseif ? 'v-else-if' : 'v-else']);
     }
@@ -10602,7 +10785,7 @@ function findPrevElement(children) {
             return children[i];
         }
         else {
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && children[i].text !== ' ') {
                 warn("text \"".concat(children[i].text.trim(), "\" between v-if and v-else(-if) ") +
                     "will be ignored.", children[i]);
             }
@@ -10629,7 +10812,7 @@ function processSlotContent(el) {
     if (el.tag === 'template') {
         slotScope = getAndRemoveAttr(el, 'scope');
         /* istanbul ignore if */
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && slotScope) {
             warn("the \"scope\" attribute for scoped slots have been deprecated and " +
                 "replaced by \"slot-scope\" since 2.5. The new \"slot-scope\" attribute " +
                 "can also be used on plain elements in addition to <template> to " +
@@ -10639,7 +10822,7 @@ function processSlotContent(el) {
     }
     else if ((slotScope = getAndRemoveAttr(el, 'slot-scope'))) {
         /* istanbul ignore if */
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && el.attrsMap['v-for']) {
             warn("Ambiguous combined usage of slot-scope and v-for on <".concat(el.tag, "> ") +
                 "(v-for takes higher priority). Use a wrapper <template> for the " +
                 "scoped slot to make it clearer.", el.rawAttrsMap['slot-scope'], true);
@@ -10663,7 +10846,7 @@ function processSlotContent(el) {
             // v-slot on <template>
             var slotBinding = getAndRemoveAttrByRegex(el, slotRE);
             if (slotBinding) {
-                if (false) {
+                if (process.env.NODE_ENV !== 'production') {
                     if (el.slotTarget || el.slotScope) {
                         warn("Unexpected mixed usage of different slot syntaxes.", el);
                     }
@@ -10682,7 +10865,7 @@ function processSlotContent(el) {
             // v-slot on component, denotes default slot
             var slotBinding = getAndRemoveAttrByRegex(el, slotRE);
             if (slotBinding) {
-                if (false) {
+                if (process.env.NODE_ENV !== 'production') {
                     if (!maybeComponent(el)) {
                         warn("v-slot can only be used on components or <template>.", slotBinding);
                     }
@@ -10721,7 +10904,7 @@ function getSlotName(binding) {
         if (binding.name[0] !== '#') {
             name = 'default';
         }
-        else if (false) {
+        else if (process.env.NODE_ENV !== 'production') {
             warn("v-slot shorthand syntax requires a slot name.", binding);
         }
     }
@@ -10735,7 +10918,7 @@ function getSlotName(binding) {
 function processSlotOutlet(el) {
     if (el.tag === 'slot') {
         el.slotName = getBindingAttr(el, 'name');
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && el.key) {
             warn("`key` does not work on <slot> because slots are abstract outlets " +
                 "and can possibly expand into multiple elements. " +
                 "Use the key on a wrapping element instead.", getRawBindingAttr(el, 'key'));
@@ -10774,7 +10957,7 @@ function processAttrs(el) {
                 if (isDynamic) {
                     name = name.slice(1, -1);
                 }
-                if (false) {
+                if (process.env.NODE_ENV !== 'production' && value.trim().length === 0) {
                     warn("The value for a v-bind expression cannot be empty. Found in \"v-bind:".concat(name, "\""));
                 }
                 if (modifiers) {
@@ -10833,14 +11016,14 @@ function processAttrs(el) {
                     }
                 }
                 addDirective(el, name, rawName, value, arg, isDynamic, modifiers, list[i]);
-                if (false) {
+                if (process.env.NODE_ENV !== 'production' && name === 'model') {
                     checkForAliasModel(el, value);
                 }
             }
         }
         else {
             // literal attribute
-            if (false) {
+            if (process.env.NODE_ENV !== 'production') {
                 var res = parseText(value, delimiters);
                 if (res) {
                     warn("".concat(name, "=\"").concat(value, "\": ") +
@@ -10883,7 +11066,7 @@ function parseModifiers(name) {
 function makeAttrsMap(attrs) {
     var map = {};
     for (var i = 0, l = attrs.length; i < l; i++) {
-        if (false) {
+        if (process.env.NODE_ENV !== 'production' && map[attrs[i].name] && !isIE && !isEdge) {
             warn('duplicate attribute: ' + attrs[i].name, attrs[i]);
         }
         map[attrs[i].name] = attrs[i].value;
@@ -11303,7 +11486,7 @@ function genFilterCode(key) {
 }
 
 function on(el, dir) {
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && dir.modifiers) {
         warn$2("v-on without argument does not support modifiers.");
     }
     el.wrapListeners = function (code) { return "_g(".concat(code, ",").concat(dir.value, ")"); };
@@ -11464,7 +11647,7 @@ function genOnce(el, state) {
             parent_1 = parent_1.parent;
         }
         if (!key) {
-            "production" !== 'production' &&
+            process.env.NODE_ENV !== 'production' &&
                 state.warn("v-once can only be used inside v-for that is keyed. ", el.rawAttrsMap['v-once']);
             return genElement(el, state);
         }
@@ -11503,7 +11686,11 @@ function genFor(el, state, altGen, altHelper) {
     var alias = el.alias;
     var iterator1 = el.iterator1 ? ",".concat(el.iterator1) : '';
     var iterator2 = el.iterator2 ? ",".concat(el.iterator2) : '';
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' &&
+        state.maybeComponent(el) &&
+        el.tag !== 'slot' &&
+        el.tag !== 'template' &&
+        !el.key) {
         state.warn("<".concat(el.tag, " v-for=\"").concat(alias, " in ").concat(exp, "\">: component lists rendered with ") +
             "v-for should have explicit keys. " +
             "See https://v2.vuejs.org/v2/guide/list.html#key for more info.", el.rawAttrsMap['v-for'], true /* tip */);
@@ -11625,7 +11812,7 @@ function genDirectives(el, state) {
 }
 function genInlineTemplate(el, state) {
     var ast = el.children[0];
-    if (false) {
+    if (process.env.NODE_ENV !== 'production' && (el.children.length !== 1 || ast.type !== 1)) {
         state.warn('Inline-template components must have exactly one child element.', { start: el.start });
     }
     if (ast && ast.type === 1) {
@@ -12010,7 +12197,7 @@ function createCompileToFunctionFn(compile) {
         var warn = options.warn || warn$2;
         delete options.warn;
         /* istanbul ignore if */
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             // detect possible CSP restriction
             try {
                 new Function('return 1');
@@ -12035,7 +12222,7 @@ function createCompileToFunctionFn(compile) {
         // compile
         var compiled = compile(template, options);
         // check compilation errors/tips
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             if (compiled.errors && compiled.errors.length) {
                 if (options.outputSourceRange) {
                     compiled.errors.forEach(function (e) {
@@ -12069,7 +12256,7 @@ function createCompileToFunctionFn(compile) {
         // this should only happen if there is a bug in the compiler itself.
         // mostly for codegen development use
         /* istanbul ignore if */
-        if (false) {
+        if (process.env.NODE_ENV !== 'production') {
             if ((!compiled.errors || !compiled.errors.length) && fnGenErrors.length) {
                 warn("Failed to generate render function:\n\n" +
                     fnGenErrors
@@ -12094,7 +12281,7 @@ function createCompilerCreator(baseCompile) {
                 (tip ? tips : errors).push(msg);
             };
             if (options) {
-                if (false) {
+                if (process.env.NODE_ENV !== 'production' && options.outputSourceRange) {
                     // $flow-disable-line
                     var leadingSpaceLength_1 = template.match(/^\s*/)[0].length;
                     warn = function (msg, range, tip) {
@@ -12127,7 +12314,7 @@ function createCompilerCreator(baseCompile) {
             }
             finalOptions.warn = warn;
             var compiled = baseCompile(template.trim(), finalOptions);
-            if (false) {
+            if (process.env.NODE_ENV !== 'production') {
                 detectErrors(compiled.ast, warn);
             }
             compiled.errors = errors;
@@ -12182,7 +12369,7 @@ Vue.prototype.$mount = function (el, hydrating) {
     el = el && query(el);
     /* istanbul ignore if */
     if (el === document.body || el === document.documentElement) {
-        "production" !== 'production' &&
+        process.env.NODE_ENV !== 'production' &&
             warn$2("Do not mount Vue to <html> or <body> - mount to normal elements instead.");
         return this;
     }
@@ -12195,7 +12382,7 @@ Vue.prototype.$mount = function (el, hydrating) {
                 if (template.charAt(0) === '#') {
                     template = idToTemplate(template);
                     /* istanbul ignore if */
-                    if (false) {
+                    if (process.env.NODE_ENV !== 'production' && !template) {
                         warn$2("Template element not found or is empty: ".concat(options.template), this);
                     }
                 }
@@ -12204,7 +12391,7 @@ Vue.prototype.$mount = function (el, hydrating) {
                 template = template.innerHTML;
             }
             else {
-                if (false) {
+                if (process.env.NODE_ENV !== 'production') {
                     warn$2('invalid template option:' + template, this);
                 }
                 return this;
@@ -12216,11 +12403,11 @@ Vue.prototype.$mount = function (el, hydrating) {
         }
         if (template) {
             /* istanbul ignore if */
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && config.performance && mark) {
                 mark('compile');
             }
             var _a = compileToFunctions(template, {
-                outputSourceRange: "production" !== 'production',
+                outputSourceRange: process.env.NODE_ENV !== 'production',
                 shouldDecodeNewlines: shouldDecodeNewlines,
                 shouldDecodeNewlinesForHref: shouldDecodeNewlinesForHref,
                 delimiters: options.delimiters,
@@ -12229,7 +12416,7 @@ Vue.prototype.$mount = function (el, hydrating) {
             options.render = render;
             options.staticRenderFns = staticRenderFns;
             /* istanbul ignore if */
-            if (false) {
+            if (process.env.NODE_ENV !== 'production' && config.performance && mark) {
                 mark('compile end');
                 measure("vue ".concat(this._name, " compile"), 'compile', 'compile end');
             }
@@ -12255,10 +12442,10 @@ Vue.compile = compileToFunctions;
 
 
 
-/* WEBPACK VAR INJECTION */}.call(__webpack_exports__, __webpack_require__(0), __webpack_require__(4).setImmediate))
+/* WEBPACK VAR INJECTION */}.call(__webpack_exports__, __webpack_require__(1), __webpack_require__(0), __webpack_require__(5).setImmediate))
 
 /***/ }),
-/* 4 */
+/* 5 */
 /***/ (function(module, exports, __webpack_require__) {
 
 /* WEBPACK VAR INJECTION */(function(global) {var scope = (typeof global !== "undefined" && global) ||
@@ -12314,7 +12501,7 @@ exports._unrefActive = exports.active = function(item) {
 };
 
 // setimmediate attaches itself to the global object
-__webpack_require__(5);
+__webpack_require__(6);
 // On some exotic environments, it's not clear which object `setimmediate` was
 // able to install onto.  Search each possibility in the same order as the
 // `setimmediate` library.
@@ -12328,7 +12515,7 @@ exports.clearImmediate = (typeof self !== "undefined" && self.clearImmediate) ||
 /* WEBPACK VAR INJECTION */}.call(exports, __webpack_require__(0)))
 
 /***/ }),
-/* 5 */
+/* 6 */
 /***/ (function(module, exports, __webpack_require__) {
 
 /* WEBPACK VAR INJECTION */(function(global, process) {(function (global, undefined) {
@@ -12518,197 +12705,7 @@ exports.clearImmediate = (typeof self !== "undefined" && self.clearImmediate) ||
     attachTo.clearImmediate = clearImmediate;
 }(typeof self === "undefined" ? typeof global === "undefined" ? this : global : self));
 
-/* WEBPACK VAR INJECTION */}.call(exports, __webpack_require__(0), __webpack_require__(6)))
-
-/***/ }),
-/* 6 */
-/***/ (function(module, exports) {
-
-// shim for using process in browser
-var process = module.exports = {};
-
-// cached from whatever global is present so that test runners that stub it
-// don't break things.  But we need to wrap it in a try catch in case it is
-// wrapped in strict mode code which doesn't define any globals.  It's inside a
-// function because try/catches deoptimize in certain engines.
-
-var cachedSetTimeout;
-var cachedClearTimeout;
-
-function defaultSetTimout() {
-    throw new Error('setTimeout has not been defined');
-}
-function defaultClearTimeout () {
-    throw new Error('clearTimeout has not been defined');
-}
-(function () {
-    try {
-        if (typeof setTimeout === 'function') {
-            cachedSetTimeout = setTimeout;
-        } else {
-            cachedSetTimeout = defaultSetTimout;
-        }
-    } catch (e) {
-        cachedSetTimeout = defaultSetTimout;
-    }
-    try {
-        if (typeof clearTimeout === 'function') {
-            cachedClearTimeout = clearTimeout;
-        } else {
-            cachedClearTimeout = defaultClearTimeout;
-        }
-    } catch (e) {
-        cachedClearTimeout = defaultClearTimeout;
-    }
-} ())
-function runTimeout(fun) {
-    if (cachedSetTimeout === setTimeout) {
-        //normal enviroments in sane situations
-        return setTimeout(fun, 0);
-    }
-    // if setTimeout wasn't available but was latter defined
-    if ((cachedSetTimeout === defaultSetTimout || !cachedSetTimeout) && setTimeout) {
-        cachedSetTimeout = setTimeout;
-        return setTimeout(fun, 0);
-    }
-    try {
-        // when when somebody has screwed with setTimeout but no I.E. maddness
-        return cachedSetTimeout(fun, 0);
-    } catch(e){
-        try {
-            // When we are in I.E. but the script has been evaled so I.E. doesn't trust the global object when called normally
-            return cachedSetTimeout.call(null, fun, 0);
-        } catch(e){
-            // same as above but when it's a version of I.E. that must have the global object for 'this', hopfully our context correct otherwise it will throw a global error
-            return cachedSetTimeout.call(this, fun, 0);
-        }
-    }
-
-
-}
-function runClearTimeout(marker) {
-    if (cachedClearTimeout === clearTimeout) {
-        //normal enviroments in sane situations
-        return clearTimeout(marker);
-    }
-    // if clearTimeout wasn't available but was latter defined
-    if ((cachedClearTimeout === defaultClearTimeout || !cachedClearTimeout) && clearTimeout) {
-        cachedClearTimeout = clearTimeout;
-        return clearTimeout(marker);
-    }
-    try {
-        // when when somebody has screwed with setTimeout but no I.E. maddness
-        return cachedClearTimeout(marker);
-    } catch (e){
-        try {
-            // When we are in I.E. but the script has been evaled so I.E. doesn't  trust the global object when called normally
-            return cachedClearTimeout.call(null, marker);
-        } catch (e){
-            // same as above but when it's a version of I.E. that must have the global object for 'this', hopfully our context correct otherwise it will throw a global error.
-            // Some versions of I.E. have different rules for clearTimeout vs setTimeout
-            return cachedClearTimeout.call(this, marker);
-        }
-    }
-
-
-
-}
-var queue = [];
-var draining = false;
-var currentQueue;
-var queueIndex = -1;
-
-function cleanUpNextTick() {
-    if (!draining || !currentQueue) {
-        return;
-    }
-    draining = false;
-    if (currentQueue.length) {
-        queue = currentQueue.concat(queue);
-    } else {
-        queueIndex = -1;
-    }
-    if (queue.length) {
-        drainQueue();
-    }
-}
-
-function drainQueue() {
-    if (draining) {
-        return;
-    }
-    var timeout = runTimeout(cleanUpNextTick);
-    draining = true;
-
-    var len = queue.length;
-    while(len) {
-        currentQueue = queue;
-        queue = [];
-        while (++queueIndex < len) {
-            if (currentQueue) {
-                currentQueue[queueIndex].run();
-            }
-        }
-        queueIndex = -1;
-        len = queue.length;
-    }
-    currentQueue = null;
-    draining = false;
-    runClearTimeout(timeout);
-}
-
-process.nextTick = function (fun) {
-    var args = new Array(arguments.length - 1);
-    if (arguments.length > 1) {
-        for (var i = 1; i < arguments.length; i++) {
-            args[i - 1] = arguments[i];
-        }
-    }
-    queue.push(new Item(fun, args));
-    if (queue.length === 1 && !draining) {
-        runTimeout(drainQueue);
-    }
-};
-
-// v8 likes predictible objects
-function Item(fun, array) {
-    this.fun = fun;
-    this.array = array;
-}
-Item.prototype.run = function () {
-    this.fun.apply(null, this.array);
-};
-process.title = 'browser';
-process.browser = true;
-process.env = {};
-process.argv = [];
-process.version = ''; // empty string to avoid regexp issues
-process.versions = {};
-
-function noop() {}
-
-process.on = noop;
-process.addListener = noop;
-process.once = noop;
-process.off = noop;
-process.removeListener = noop;
-process.removeAllListeners = noop;
-process.emit = noop;
-process.prependListener = noop;
-process.prependOnceListener = noop;
-
-process.listeners = function (name) { return [] }
-
-process.binding = function (name) {
-    throw new Error('process.binding is not supported');
-};
-
-process.cwd = function () { return '/' };
-process.chdir = function (dir) {
-    throw new Error('process.chdir is not supported');
-};
-process.umask = function() { return 0; };
-
+/* WEBPACK VAR INJECTION */}.call(exports, __webpack_require__(0), __webpack_require__(1)))
 
 /***/ }),
 /* 7 */
@@ -12716,11 +12713,13 @@ process.umask = function() { return 0; };
 
 "use strict";
 Object.defineProperty(__webpack_exports__, "__esModule", { value: true });
-/* harmony import */ var __WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_cor_8359de338cb72d4a5c3f1d20841d7b1b_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue__ = __webpack_require__(1);
-/* harmony import */ var __WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_cor_8359de338cb72d4a5c3f1d20841d7b1b_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue___default = __webpack_require__.n(__WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_cor_8359de338cb72d4a5c3f1d20841d7b1b_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue__);
-/* harmony namespace reexport (unknown) */ for(var __WEBPACK_IMPORT_KEY__ in __WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_cor_8359de338cb72d4a5c3f1d20841d7b1b_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue__) if(__WEBPACK_IMPORT_KEY__ !== 'default') (function(key) { __webpack_require__.d(__webpack_exports__, key, function() { return __WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_cor_8359de338cb72d4a5c3f1d20841d7b1b_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue__[key]; }) }(__WEBPACK_IMPORT_KEY__));
-/* harmony import */ var __WEBPACK_IMPORTED_MODULE_1__node_modules_pnpm_vue_loader_13_7_3_babel_cor_8359de338cb72d4a5c3f1d20841d7b1b_node_modules_vue_loader_lib_template_compiler_index_id_data_v_c0a7f36a_hasScoped_true_buble_transforms_node_modules_pnpm_vue_loader_13_7_3_babel_cor_8359de338cb72d4a5c3f1d20841d7b1b_node_modules_vue_loader_lib_selector_type_template_index_0_App_vue__ = __webpack_require__(14);
+/* harmony import */ var __WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_core_6_26_3_css_loader_0_28_11_lodash_4_17_21_vue_template_compiler_2_7_16_webpack_3_12_0_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue__ = __webpack_require__(2);
+/* harmony import */ var __WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_core_6_26_3_css_loader_0_28_11_lodash_4_17_21_vue_template_compiler_2_7_16_webpack_3_12_0_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue___default = __webpack_require__.n(__WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_core_6_26_3_css_loader_0_28_11_lodash_4_17_21_vue_template_compiler_2_7_16_webpack_3_12_0_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue__);
+/* harmony namespace reexport (unknown) */ for(var __WEBPACK_IMPORT_KEY__ in __WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_core_6_26_3_css_loader_0_28_11_lodash_4_17_21_vue_template_compiler_2_7_16_webpack_3_12_0_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue__) if(__WEBPACK_IMPORT_KEY__ !== 'default') (function(key) { __webpack_require__.d(__webpack_exports__, key, function() { return __WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_core_6_26_3_css_loader_0_28_11_lodash_4_17_21_vue_template_compiler_2_7_16_webpack_3_12_0_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue__[key]; }) }(__WEBPACK_IMPORT_KEY__));
+/* harmony import */ var __WEBPACK_IMPORTED_MODULE_1__node_modules_pnpm_vue_loader_13_7_3_babel_core_6_26_3_css_loader_0_28_11_lodash_4_17_21_vue_template_compiler_2_7_16_webpack_3_12_0_node_modules_vue_loader_lib_template_compiler_index_id_data_v_7ba5bd90_hasScoped_true_buble_transforms_node_modules_pnpm_vue_loader_13_7_3_babel_core_6_26_3_css_loader_0_28_11_lodash_4_17_21_vue_template_compiler_2_7_16_webpack_3_12_0_node_modules_vue_loader_lib_selector_type_template_index_0_App_vue__ = __webpack_require__(14);
+var disposed = false
 function injectStyle (ssrContext) {
+  if (disposed) return
   __webpack_require__(8)
 }
 var normalizeComponent = __webpack_require__(13)
@@ -12734,17 +12733,34 @@ var __vue_template_functional__ = false
 /* styles */
 var __vue_styles__ = injectStyle
 /* scopeId */
-var __vue_scopeId__ = "data-v-c0a7f36a"
+var __vue_scopeId__ = "data-v-7ba5bd90"
 /* moduleIdentifier (server only) */
 var __vue_module_identifier__ = null
 var Component = normalizeComponent(
-  __WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_cor_8359de338cb72d4a5c3f1d20841d7b1b_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue___default.a,
-  __WEBPACK_IMPORTED_MODULE_1__node_modules_pnpm_vue_loader_13_7_3_babel_cor_8359de338cb72d4a5c3f1d20841d7b1b_node_modules_vue_loader_lib_template_compiler_index_id_data_v_c0a7f36a_hasScoped_true_buble_transforms_node_modules_pnpm_vue_loader_13_7_3_babel_cor_8359de338cb72d4a5c3f1d20841d7b1b_node_modules_vue_loader_lib_selector_type_template_index_0_App_vue__["a" /* default */],
+  __WEBPACK_IMPORTED_MODULE_0__babel_loader_node_modules_pnpm_vue_loader_13_7_3_babel_core_6_26_3_css_loader_0_28_11_lodash_4_17_21_vue_template_compiler_2_7_16_webpack_3_12_0_node_modules_vue_loader_lib_selector_type_script_index_0_App_vue___default.a,
+  __WEBPACK_IMPORTED_MODULE_1__node_modules_pnpm_vue_loader_13_7_3_babel_core_6_26_3_css_loader_0_28_11_lodash_4_17_21_vue_template_compiler_2_7_16_webpack_3_12_0_node_modules_vue_loader_lib_template_compiler_index_id_data_v_7ba5bd90_hasScoped_true_buble_transforms_node_modules_pnpm_vue_loader_13_7_3_babel_core_6_26_3_css_loader_0_28_11_lodash_4_17_21_vue_template_compiler_2_7_16_webpack_3_12_0_node_modules_vue_loader_lib_selector_type_template_index_0_App_vue__["a" /* default */],
   __vue_template_functional__,
   __vue_styles__,
   __vue_scopeId__,
   __vue_module_identifier__
 )
+Component.options.__file = "src/App.vue"
+
+/* hot reload */
+if (false) {(function () {
+  var hotAPI = require("vue-hot-reload-api")
+  hotAPI.install(require("vue"), false)
+  if (!hotAPI.compatible) return
+  module.hot.accept()
+  if (!module.hot.data) {
+    hotAPI.createRecord("data-v-7ba5bd90", Component.options)
+  } else {
+    hotAPI.reload("data-v-7ba5bd90", Component.options)
+  }
+  module.hot.dispose(function (data) {
+    disposed = true
+  })
+})()}
 
 /* harmony default export */ __webpack_exports__["default"] = (Component.exports);
 
@@ -12762,7 +12778,21 @@ if(typeof content === 'string') content = [[module.i, content, '']];
 if(content.locals) module.exports = content.locals;
 // add the styles to the DOM
 var add = __webpack_require__(11).default
-var update = add("23c4d8d4", content, true, {});
+var update = add("82b625f4", content, false, {});
+// Hot Module Replacement
+if(false) {
+ // When the styles change, update the <style> tags
+ if(!content.locals) {
+   module.hot.accept("!!../node_modules/.pnpm/css-loader@0.28.11/node_modules/css-loader/index.js!../node_modules/.pnpm/vue-loader@13.7.3_babel-core@6.26.3_css-loader@0.28.11_lodash@4.17.21_vue-template-compiler@2.7.16_webpack@3.12.0/node_modules/vue-loader/lib/style-compiler/index.js?{\"vue\":true,\"id\":\"data-v-7ba5bd90\",\"scoped\":true,\"hasInlineConfig\":false}!../node_modules/.pnpm/vue-loader@13.7.3_babel-core@6.26.3_css-loader@0.28.11_lodash@4.17.21_vue-template-compiler@2.7.16_webpack@3.12.0/node_modules/vue-loader/lib/selector.js?type=styles&index=0!./App.vue", function() {
+     var newContent = require("!!../node_modules/.pnpm/css-loader@0.28.11/node_modules/css-loader/index.js!../node_modules/.pnpm/vue-loader@13.7.3_babel-core@6.26.3_css-loader@0.28.11_lodash@4.17.21_vue-template-compiler@2.7.16_webpack@3.12.0/node_modules/vue-loader/lib/style-compiler/index.js?{\"vue\":true,\"id\":\"data-v-7ba5bd90\",\"scoped\":true,\"hasInlineConfig\":false}!../node_modules/.pnpm/vue-loader@13.7.3_babel-core@6.26.3_css-loader@0.28.11_lodash@4.17.21_vue-template-compiler@2.7.16_webpack@3.12.0/node_modules/vue-loader/lib/selector.js?type=styles&index=0!./App.vue");
+     if(newContent.__esModule) newContent = newContent.default;
+     if(typeof newContent === 'string') newContent = [[module.id, newContent, '']];
+     update(newContent);
+   });
+ }
+ // When the module is disposed, remove the <style> tags
+ module.hot.dispose(function() { update(); });
+}
 
 /***/ }),
 /* 9 */
@@ -12773,7 +12803,7 @@ exports = module.exports = __webpack_require__(10)(false);
 
 
 // module
-exports.push([module.i, "", ""]);
+exports.push([module.i, "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n", ""]);
 
 // exports
 
@@ -13241,11 +13271,147 @@ module.exports = function normalizeComponent (
 /***/ (function(module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-var render = function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return _c('div',{attrs:{"id":"app"}},[_c('div',{staticClass:"wrapper",attrs:{"id":"pageContainer"}},[_c('div',{staticClass:"panel panel-default mod-header"},[_c('div',{staticClass:"panel-heading"},[_c('h3',{staticClass:"panel-title"},[_c('a',{staticClass:"x-a-high",attrs:{"href":"https://www.baidufe.com/fehelper/feedback.html","target":"_blank"}},[_vm._v("\n            自定义字符集\n          ")]),_vm._v(" "),_c('span',{staticClass:"x-btns"},[_c('button',{staticClass:"btn btn-sm btn-success",on:{"click":_vm.saveCharset}},[_vm._v("保存修改")]),_vm._v(" "),_c('button',{staticClass:"btn btn-sm btn-danger",on:{"click":_vm.resetCharset}},[_vm._v("还原到默认")])]),_vm._v(" "),_c('span',{staticClass:"ui-fl-r x-cur-version"},[_c('b',[_vm._v("当前版本")]),_c('i',[_vm._v("v"+_vm._s(_vm.manifest.version))])])])])]),_vm._v(" "),_c('div',{staticClass:"panel-body mod-content"},[_c('div',{staticClass:"row"},[_c('div',{staticClass:"x-tips"},[_vm._v("Tips：勾选下面列表中的字符集，重新定义你的右键菜单！")]),_vm._v(" "),_c('table',{staticClass:"table table-bordered table-responsive table-hover"},[_c('thead',[_c('tr',[_c('th',{staticClass:"x-op"},[_c('label',[_c('input',{ref:"selectAll",attrs:{"type":"checkbox","name":"selectAll"},on:{"click":function($event){return _vm.toggleAll($event.target.checked)}}}),_vm._v("全选")])]),_vm._v(" "),_c('th',[_vm._v("字符集名称")]),_vm._v(" "),_c('th',[_vm._v("字符集别名")])])]),_vm._v(" "),_c('tbody',_vm._l((_vm.charsetList),function(charset){return _c('tr',{on:{"click":function($event){return _vm.selectCharset(charset[1])}}},[_c('td',{staticClass:"x-op"},[_c('input',{attrs:{"type":"checkbox","name":"charsets","id":charset[1]},domProps:{"value":charset[1],"checked":_vm.customCharset.includes(charset[1].toLowerCase())},on:{"click":function($event){return _vm.selectCharset(false,$event)}}})]),_vm._v(" "),_c('td',{staticClass:"x-charset"},[_vm._v(_vm._s(charset[0]))]),_vm._v(" "),_c('td',{staticClass:"x-value"},[_vm._v(_vm._s(charset[1]))])])}),0)])])])])])}
+var render = function() {
+  var _vm = this
+  var _h = _vm.$createElement
+  var _c = _vm._self._c || _h
+  return _c("div", { attrs: { id: "app" } }, [
+    _c("div", { staticClass: "wrapper", attrs: { id: "pageContainer" } }, [
+      _c("div", { staticClass: "panel panel-default mod-header" }, [
+        _c("div", { staticClass: "panel-heading" }, [
+          _c("h3", { staticClass: "panel-title" }, [
+            _c("span", { staticClass: "x-a-high" }, [
+              _vm._v("Настройка кодировок")
+            ]),
+            _vm._v(" "),
+            _c("span", { staticClass: "x-btns" }, [
+              _c(
+                "button",
+                {
+                  staticClass: "btn btn-sm btn-success",
+                  on: { click: _vm.saveCharset }
+                },
+                [_vm._v("Сохранить")]
+              ),
+              _vm._v(" "),
+              _c(
+                "button",
+                {
+                  staticClass: "btn btn-sm btn-danger",
+                  on: { click: _vm.resetCharset }
+                },
+                [_vm._v("Сбросить по умолчанию")]
+              )
+            ]),
+            _vm._v(" "),
+            _c("span", { staticClass: "ui-fl-r x-cur-version" }, [
+              _c("b", [_vm._v("Текущая версия")]),
+              _c("i", [_vm._v("v" + _vm._s(_vm.manifest.version))])
+            ])
+          ])
+        ])
+      ]),
+      _vm._v(" "),
+      _c("div", { staticClass: "panel-body mod-content" }, [
+        _c("div", { staticClass: "row" }, [
+          _c("div", { staticClass: "x-tips" }, [
+            _vm._v(
+              "Подсказка: отметьте кодировки в списке ниже, чтобы настроить своё контекстное меню!"
+            )
+          ]),
+          _vm._v(" "),
+          _c(
+            "table",
+            {
+              staticClass: "table table-bordered table-responsive table-hover"
+            },
+            [
+              _c("thead", [
+                _c("tr", [
+                  _c("th", { staticClass: "x-op" }, [
+                    _c("label", [
+                      _c("input", {
+                        ref: "selectAll",
+                        attrs: { type: "checkbox", name: "selectAll" },
+                        on: {
+                          click: function($event) {
+                            return _vm.toggleAll($event.target.checked)
+                          }
+                        }
+                      }),
+                      _vm._v("Выбрать все")
+                    ])
+                  ]),
+                  _vm._v(" "),
+                  _c("th", [_vm._v("Название кодировки")]),
+                  _vm._v(" "),
+                  _c("th", [_vm._v("Обозначение")])
+                ])
+              ]),
+              _vm._v(" "),
+              _c(
+                "tbody",
+                _vm._l(_vm.charsetList, function(charset) {
+                  return _c(
+                    "tr",
+                    {
+                      on: {
+                        click: function($event) {
+                          return _vm.selectCharset(charset[1])
+                        }
+                      }
+                    },
+                    [
+                      _c("td", { staticClass: "x-op" }, [
+                        _c("input", {
+                          attrs: {
+                            type: "checkbox",
+                            name: "charsets",
+                            id: charset[1]
+                          },
+                          domProps: {
+                            value: charset[1],
+                            checked: _vm.customCharset.includes(
+                              charset[1].toLowerCase()
+                            )
+                          },
+                          on: {
+                            click: function($event) {
+                              return _vm.selectCharset(false, $event)
+                            }
+                          }
+                        })
+                      ]),
+                      _vm._v(" "),
+                      _c("td", { staticClass: "x-charset" }, [
+                        _vm._v(_vm._s(charset[0]))
+                      ]),
+                      _vm._v(" "),
+                      _c("td", { staticClass: "x-value" }, [
+                        _vm._v(_vm._s(charset[1]))
+                      ])
+                    ]
+                  )
+                }),
+                0
+              )
+            ]
+          )
+        ])
+      ])
+    ])
+  ])
+}
 var staticRenderFns = []
+render._withStripped = true
 var esExports = { render: render, staticRenderFns: staticRenderFns }
 /* harmony default export */ __webpack_exports__["a"] = (esExports);
+if (false) {
+  module.hot.accept()
+  if (module.hot.data) {
+    require("vue-hot-reload-api")      .rerender("data-v-7ba5bd90", esExports)
+  }
+}
 
 /***/ })
 /******/ ]);
-//# sourceMappingURL=build.js.map

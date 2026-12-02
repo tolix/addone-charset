@@ -1,7 +1,7 @@
 {
   "name": "addone-charset",
-  "version": "1.0.0",
-  "description": "chrome extension",
+  "version": "2026.12.02",
+  "description": "Расширение для браузера: смена кодировки веб-страниц",
   "main": "index.js",
   "devDependencies": {
     "gulp": "^4.0.2",
@@ -23,12 +23,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zxlie/FH-Charset.git"
+    "url": "git+https://github.com/tolix/addone-charset.git"
   },
   "keywords": [
-    "FH-Charset"
+    "charset",
+    "encoding",
+    "кодировка"
   ],
-  "author": "zhaoxianlie",
+  "author": "tolix",
   "license": "ISC",
   "bugs": {
     "url": "https://github.com/hocgin/addone-charset"

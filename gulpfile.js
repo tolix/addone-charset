@@ -1,6 +1,5 @@
 /**
- * FH-Charset Chrome Extension Builder By Gulp
- * @author zhaoxianlie
+ * Сборка расширения «Смена кодировки страницы» с помощью Gulp
  */
 
 let gulp = require('gulp');
@@ -17,9 +16,6 @@ let through = require('through2');
 let path = require('path');
 let pretty = require('pretty-bytes');
 let shell = require('shelljs');
-let runSequence = require('run-sequence');
-let watchPath = require('gulp-watch-path');
-let gcallback = require('gulp-callback');
 
 gulp.task('clean', () => {
     return gulp.src('output', {read: false, allowEmpty: true}).pipe(clean({force: true}));
@@ -37,14 +33,13 @@ gulp.task('html', () => {
     return gulp.src('apps/**/*.html').pipe(htmlmin({collapseWhitespace: true})).pipe(gulp.dest('output/apps'));
 });
 
-// 合并 & 压缩 js
+// Объединение и минификация JS
 gulp.task('js', () => {
     let jsMerge = () => {
         return through.obj(function (file, enc, cb) {
             let contents = file.contents.toString('utf-8');
 
             let merge = (fp, fc) => {
-                // 合并 __importScript
                 return fc.replace(/__importScript\(\s*(['"])([^'"]*)\1\s*\)/gm, function (frag, $1, mod) {
                     let mp = path.resolve(fp, '../' + mod + (/\.js$/.test(mod) ? '' : '.js'));
                     let mc = fs.readFileSync(mp).toString('utf-8');
@@ -53,7 +48,7 @@ gulp.task('js', () => {
             };
 
             contents = merge(file.path, contents);
-            file.contents = new Buffer(contents);
+            file.contents = Buffer.from(contents);
             this.push(file);
             return cb();
         })
@@ -62,7 +57,7 @@ gulp.task('js', () => {
     return gulp.src('apps/**/*.js').pipe(jsMerge()).pipe(uglifyjs()).pipe(gulp.dest('output/apps'));
 });
 
-// 合并 & 压缩 css
+// Объединение и минификация CSS
 gulp.task('css', () => {
 
     let cssMerge = () => {
@@ -78,7 +73,7 @@ gulp.task('css', () => {
             };
 
             contents = merge(file.path, contents);
-            file.contents = new Buffer(contents);
+            file.contents = Buffer.from(contents);
             this.push(file);
             return cb();
         })
@@ -87,67 +82,57 @@ gulp.task('css', () => {
     return gulp.src('apps/**/*.css').pipe(cssMerge()).pipe(uglifycss()).pipe(gulp.dest('output/apps'));
 });
 
-// 清理冗余文件，并且打包成zip，发布到chrome webstore
+// Упаковка в архивы для Chrome, Edge и Firefox
 gulp.task('zip', () => {
 
-    // 读取manifest文件
     let pathOfMF = './output/apps/manifest.json';
     let manifest = require(pathOfMF);
 
-    // web_accessible_resources 中也不需要加载这些冗余的文件了
-    manifest.web_accessible_resources = manifest.web_accessible_resources.filter(f => fileList.indexOf(f) === -1);
     manifest.name = manifest.name.replace('-Dev', '');
-    manifest.homepage_url = 'https://www.baidufe.com/fehelper';
+    manifest.homepage_url = 'https://github.com/tolix/addone-charset';
     fs.writeFileSync(pathOfMF, JSON.stringify(manifest));
 
-    // ============压缩打包 chrome插件================================================
-    shell.exec('cd output/ && rm -rf FHCharset-Chrome.zip && zip -r FHCharset-Chrome.zip apps/ > /dev/null');
+    // ============ Архив для Chrome ================================================
+    shell.exec('cd output/ && rm -rf addone-charset-chrome.zip && zip -r addone-charset-chrome.zip apps/ > /dev/null');
 
-
-    // ============压缩打包 Edge插件================================================
+    // ============ Архив для Edge ===================================================
     shell.exec('cd output/ && rm -rf apps-Edge && cp -r apps/ apps-Edge');
     pathOfMF = './output/apps-Edge/manifest.json';
     manifest = require(pathOfMF);
     delete manifest.update_url;
     fs.writeFileSync(pathOfMF, JSON.stringify(manifest));
-    shell.exec('cd output/ && rm -rf FHCharset-Edge.zip && zip -r FHCharset-Edge.zip apps-Edge/ > /dev/null');
+    shell.exec('cd output/ && rm -rf addone-charset-edge.zip && zip -r addone-charset-edge.zip apps-Edge/ > /dev/null');
 
-
-    // ============压缩打包 Firefox插件================================================
+    // ============ Архив для Firefox ================================================
     shell.exec('cd output/ && rm -rf apps-Firefox && cp -r apps/ apps-Firefox');
     pathOfMF = './output/apps-Firefox/manifest.json';
     manifest = require(pathOfMF);
     delete manifest.update_url;
     manifest.applications = {
         "gecko": {
-            "id": "fh-charset@baidufe.com",
+            "id": "addone-charset@tolix",
             "strict_min_version": "57.0"
-        }
-    };
-    manifest.browser_specific_settings = {
-        "gecko": {
-            "update_url": "https://www.baidufe.com/fe/web-files/firefox.updates.json"
         }
     };
     manifest.version = manifest.version.replace(/\./, '') + 'stable';
     fs.writeFileSync(pathOfMF, JSON.stringify(manifest));
-    shell.exec('cd output/apps-Firefox && rm -rf ../FHCharset-Firefox.xpi && zip -r ../FHCharset-Firefox.xpi ./ > /dev/null');
+    shell.exec('cd output/apps-Firefox && rm -rf ../addone-charset-firefox.xpi && zip -r ../addone-charset-firefox.xpi ./ > /dev/null');
 
-    // 插件大小
-    let size = fs.statSync('output/FHCharset-Chrome.zip').size;
+    // Размер архива
+    let size = fs.statSync('output/addone-charset-chrome.zip').size;
     size = pretty(size);
 
     console.log('\n\n================================================================================');
-    console.log('    当前版本：', manifest.version, '\t文件大小:', size);
-    console.log('    去Google Chrome商店发布：');
-    console.log('           https://chrome.google.com/u/1/webstore/devconsole/g07645228094812692048 \n');
-    console.log('    去Microsoft Edge商店发布：');
-    console.log('           https://partner.microsoft.com/zh-cn/dashboard/microsoftedge/overview\n');
-    console.log('    去Firefox Addons商店发布：');
-    console.log('           https://addons.mozilla.org/zh-CN/developers/addon/web前端助手-FHCharset/versions');
+    console.log('    Текущая версия:', manifest.version, '\tРазмер:', size);
+    console.log('    Публикация в Chrome Web Store:');
+    console.log('           https://chrome.google.com/webstore/devconsole\n');
+    console.log('    Публикация в Microsoft Edge Add-ons:');
+    console.log('           https://partner.microsoft.com/dashboard/microsoftedge/overview\n');
+    console.log('    Публикация в Firefox Add-ons:');
+    console.log('           https://addons.mozilla.org/ru/developers/addon/\n');
     console.log('================================================================================\n\n');
 
 });
 
-// builder
+// Сборщик
 gulp.task('default', gulp.series('clean', gulp.parallel('copy', 'css', 'js', 'html', 'json'), 'zip'));

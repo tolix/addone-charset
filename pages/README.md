@@ -1,18 +1,11 @@
-# {{ name }}
+# Страница настроек расширения «Смена кодировки страницы»
 
-> {{ description }}
+Vue 2 + webpack 3. Результат сборки — `../apps/options/dist/build.js`, который используется страницей настроек расширения.
 
-## Build Setup
+## Сборка
 
-``` bash
-# install dependencies
+```bash
 npm install
-
-# serve with hot reload at localhost:8080
-npm run dev
-
-# build for production with minification
-npm run build
+npx webpack          # обычная сборка (без минификации и карт источников)
+npm run build        # production-сборка (минификация отключена: старый Uglify не поддерживает async/await)
 ```
-
-For detailed explanation on how things work, consult the [docs for vue-loader](http://vuejs.github.io/vue-loader).

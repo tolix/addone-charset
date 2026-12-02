@@ -26,33 +26,12 @@ h5,h4 {
     border-bottom : 1px solid #eee;
     padding-bottom: 5px;
 }
-.t-hlt {
-    color:#f00;
-    font-style: italic;
-}
 .x-tips {
     font-size: 12px;
     color: #aaa;
 }
 .x-tips b i {
     text-decoration: underline;
-}
-.x-donate {
-    font-size: 14px;
-    color: #d00;
-    margin-left: 10px;
-    text-decoration: underline;
-    text-decoration-style: double;
-    cursor: default;
-}
-.box-donate {
-    position: absolute;
-    top: 60px;
-    left: 150px;
-    background: #fff;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    padding: 5px;
 }
 [v-cloak] {
     display: none;

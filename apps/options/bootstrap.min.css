@@ -73,9 +73,9 @@ a.x-a-high, a.x-a-high:visited {
     outline: none !important;
 }
 
-/*header:博客描述*/
+/*header: описание сайта*/
 .mod-sitedesc {
-    background:#fff url(https://static.baidufe.com/blog/static/img/header-bg.jpg) 0 0 repeat;
+    background:#fff;
     padding:10px ;
 }
 .mod-sitedesc .logo-box {
@@ -106,7 +106,7 @@ a.x-a-high, a.x-a-high:visited {
     color:#000;
 }
 
-/*顶部通栏*/
+/*верхняя панель*/
 .mod-topbar {
     width:100%;
     height:38px;
@@ -118,7 +118,7 @@ a.x-a-high, a.x-a-high:visited {
     margin: 0 auto ;
 }
 
-/*主菜单*/
+/*главное меню*/
 .mod-topbar .mainnav-box {
     float: left;
     margin-left:10px;
@@ -172,7 +172,7 @@ a.x-a-high, a.x-a-high:visited {
     padding-right: 0;
 }
 
-/*子菜单*/
+/*подменю*/
 .mod-topbar .subnav-box {
     float: right;
     height: 100%
@@ -268,7 +268,7 @@ a.x-a-high, a.x-a-high:visited {
     margin: 0 20px;
 }
 
-/*页面底部footer*/
+/*подвал страницы*/
 .mod-footer {
     padding-top: 23px;
     padding-bottom: 15px;

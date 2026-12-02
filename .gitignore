@@ -1,6 +1,10 @@
-# 工程文件
+# Файлы проекта
 .idea
 .DS_Store
 node_modules/
 package-lock.json
 output/
+
+# Локальные ключи и пакеты расширения
+*.pem
+*.crx

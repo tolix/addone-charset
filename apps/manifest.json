@@ -1,10 +1,10 @@
 {
-  "name": "Charset",
-  "short_name":"Charset",
-  "version": "2025.3.10",
+  "name": "Смена кодировки страницы",
+  "short_name": "Кодировка",
+  "version": "2026.12.02",
   "manifest_version": 3,
-  "description": "专用于网页编码的修改，支持全世界100多种字符集，比如：UTF-8、GBK、日文、韩文、西文等等！",
-  "homepageUrl": "https://logspot.hocgin.top/addone-charset",
+  "description": "Изменение кодировки веб-страниц: более 100 кодировок, включая UTF-8, GBK, японские, корейские и западноевропейские.",
+  "homepage_url": "https://github.com/tolix/addone-charset",
   "icons": {
     "16": "img/fe-16.png",
     "48": "img/fe-48.png",
@@ -18,14 +18,15 @@
     "page": "options/index.html",
     "open_in_tab": true
   },
-  "permissions": [ "activeTab", "webRequest",
+  "permissions": [
+    "activeTab",
     "declarativeNetRequest",
     "declarativeNetRequestWithHostAccess",
-    "declarativeNetRequestFeedback",
     "storage",
     "contextMenus",
-    "tabs" ,
-    "scripting"],
+    "tabs",
+    "scripting"
+  ],
   "host_permissions": [
     "<all_urls>"
   ]

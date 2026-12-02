@@ -1,9 +1,9 @@
 {
   "name": "pages",
-  "description": "{{ description }}",
-  "version": "1.0.0",
-  "author": "{{ author }}",
-  "license": "{{ license }}",
+  "description": "Страница настроек расширения для смены кодировки веб-страниц",
+  "version": "2026.12.02",
+  "author": "tolix",
+  "license": "ISC",
   "private": true,
   "scripts": {
     "dev": "cross-env NODE_ENV=development webpack-dev-server --open --hot",

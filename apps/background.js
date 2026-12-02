@@ -1,10 +1,8 @@
-let resetEncoding = [
-    ['default', '默认/重置']
-];
-// 某Tab的编码都暂存一下，这是prefix
+const RESET_ENCODING = [['default', 'По умолчанию / сброс']];
+// Префикс для временного хранения кодировки конкретной вкладки
 const ENCODING_PREFIX = 'FE_ENCODING_PREFIX_';
 
-let Storage = {
+const Storage = {
     getItem: async function (key) {
         let object = await chrome.storage.local.get([key]) ?? [];
         return object?.[key];
@@ -15,50 +13,39 @@ let Storage = {
     setItem: async function (key, value) {
         await chrome.storage.local.set({[key]: value})
     }
-}
+};
 
-let PageEncoding = (() => {
+const PageEncoding = (() => {
 
-    let listenerAddedFlag = false;
     let contextMenuId = null;
 
-    // 系统支持的编码列表
-    let SystemCharsetList = [
-        ['UTF-8', 'Unicode（UTF-8）'],
-        ['GBK', '简体中文（GBK）'],
-        ['GB3212', '简体中文（GB3212）'],
-        ['GB18030', '简体中文（GB18030）'],
-        ['Big5', '繁体中文（Big5）'],
-        ['UTF-16LE', 'Unicode（UTF-16LE）'],
-        ['EUC-KR', '韩文（EUC-KR）'],
-        ['Shift_JIS', '日文（Shift_JIS）'],
-        ['EUC-JP', '日文（EUC-JP）'],
-        ['ISO-2022-JP', '日文（ISO-2022-JP）'],
-        ['Windows-874', '泰文（Windows-874）'],
-        ['Windows-1254', '土耳其文（Windows-1254）'],
-        ['ISO-8859-7', '希腊文（ISO-8859-7）'],
-        ['Windows-1253', '希腊文（Windows-1253）'],
-        ['Windows-1252', '西文（Windows-1252）'],
-        ['ISO-8859-15', '西文（ISO-8859-15）'],
-        ['Macintosh', '西文（Macintosh）'],
-        ['Windows-1258', '越南文（Windows-1258）'],
-        ['ISO-8859-2', '中欧文（ISO-8859-2）'],
-        ['Windows-1250', '中欧文（Windows-1250）']
+    // Кодировки по умолчанию
+    const SystemCharsetList = [
+        ['UTF-8', 'Юникод (UTF-8)'],
+        ['Windows-1251', 'Кириллица (Windows)'],
+        ['Windows-1252', 'Западноевропейский (Windows)'],
+        ['ansi', 'ANSI (Windows-1252)']
     ];
 
+    // Коды старого списка по умолчанию (20 кодировок) — нужен для однократного обновления
+    const LEGACY_CHARSET_CODES = [
+        'UTF-8', 'GBK', 'GB3212', 'GB18030', 'Big5', 'UTF-16LE', 'EUC-KR', 'Shift_JIS',
+        'EUC-JP', 'ISO-2022-JP', 'Windows-874', 'Windows-1254', 'ISO-8859-7',
+        'Windows-1253', 'Windows-1252', 'ISO-8859-15', 'Macintosh', 'Windows-1258',
+        'ISO-8859-2', 'Windows-1250'
+    ];
 
-    // 菜单列表
+    // Соответствие кодировок и пунктов меню
     let menuMap = {};
 
-
     /**
-     * 创建右键菜单
+     * Создание контекстного меню
      */
-    let createMenu = async () => {
+    const createMenu = async () => {
 
         contextMenuId = chrome.contextMenus.create({
             id: "addone-charset",
-            title: "Charset",
+            title: "Кодировка страницы",
             contexts: ['all'],
             documentUrlPatterns: ['http://*/*', 'https://*/*', 'file://*/*']
         });
@@ -66,7 +53,7 @@ let PageEncoding = (() => {
         chrome.contextMenus.create({
             id: "addone-charset.all",
             contexts: ["all"],
-            title: '检测当前网页字符集',
+            title: 'Определить кодировку текущей страницы',
             parentId: contextMenuId,
         });
         chrome.contextMenus.create({
@@ -75,22 +62,36 @@ let PageEncoding = (() => {
             parentId: contextMenuId
         });
 
-        // 如果已经在设置页重新设置过字符集，这里则做一个覆盖，负责还原为默认
+        // Если на странице настроек выбрали другие кодировки, используем их
         let encodingList = Array.from(SystemCharsetList);
-        let chartsetCustoms = await Storage.getItem('fh-charset-customs') || '[]';
-        let customEncodings = JSON.parse(chartsetCustoms);
-        if (customEncodings && customEncodings.length) {
-            encodingList = customEncodings;
-        } else {
+        let customCharsets = await Storage.getItem('fh-charset-customs') || '[]';
+        let customEncodings = JSON.parse(customCharsets);
+        let migrationDone = await Storage.getItem('fh-charset-defaults-v2');
+
+        // Старый список по умолчанию заменяем новым, но пользовательский список сохраняем
+        let isLegacyDefaults = customEncodings?.length === LEGACY_CHARSET_CODES.length &&
+            customEncodings.every((item, i) => {
+                let code = item?.[0]?.toUpperCase();
+                let legacy = LEGACY_CHARSET_CODES[i].toUpperCase();
+                return code === legacy || (legacy === 'GB3212' && code === 'GB2312');
+            });
+
+        if (!customEncodings?.length || (!migrationDone && isLegacyDefaults)) {
+            encodingList = SystemCharsetList;
             await Storage.setItem('fh-charset-customs', JSON.stringify(SystemCharsetList));
+        } else {
+            encodingList = customEncodings;
+        }
+        if (!migrationDone) {
+            await Storage.setItem('fh-charset-defaults-v2', true);
         }
 
-        resetEncoding.concat(encodingList).forEach((item, idx) => {
+        RESET_ENCODING.concat(encodingList).forEach((item) => {
             menuMap[item[0].toUpperCase()] = chrome.contextMenus.create({
                 id: `addone-charset.menu.${item[0]}`,
                 type: "radio",
                 contexts: ["all"],
-                title: item[0] === resetEncoding[0][0] ? resetEncoding[0][1] : `${item[1]}`,
+                title: item[0] === RESET_ENCODING[0][0] ? RESET_ENCODING[0][1] : `${item[1]}`,
                 checked: false,
                 parentId: contextMenuId,
             });
@@ -99,12 +100,11 @@ let PageEncoding = (() => {
     };
 
     /**
-     * 更新菜单的选中状态
+     * Обновление выбранного пункта меню
      * @param tabId
      */
-    let updateMenu = async (tabId) => {
+    const updateMenu = async (tabId) => {
 
-        // 选中它该选中的
         let encoding = await Storage.getItem(ENCODING_PREFIX + tabId) || '';
         let menuId = menuMap[encoding.toUpperCase()];
 
@@ -118,18 +118,14 @@ let PageEncoding = (() => {
 
     const ruleId = 123432;
     /**
-     * web请求截获，重置response Headers
+     * Подмена заголовка Content-Type в ответе через declarativeNetRequest
      */
-    let addOnlineSiteEncodingListener = async (contentType, tabId, callback) => {
-        listenerAddedFlag = true;
+    const addOnlineSiteEncodingListener = async (contentType, tabId, callback) => {
         let tabEncoding = await Storage.getItem(ENCODING_PREFIX + tabId);
-        let resourceTypes = [
-            "main_frame", "sub_frame",
-            // 'csp_report', 'font', 'image', 'media', 'object', 'other', 'ping', 'script',
-            // 'stylesheet', 'webbundle', 'websocket', 'webtransport', 'xmlhttprequest'
+        const resourceTypes = [
+            "main_frame", "sub_frame"
         ];
         contentType = (!contentType || !`${contentType}`.trim().length) ? 'text/plain' : contentType;
-        console.log('change', {contentType, tabEncoding, tabId})
 
         if (tabEncoding) {
             const rules = {
@@ -157,8 +153,6 @@ let PageEncoding = (() => {
             chrome.declarativeNetRequest.updateSessionRules(rules, () => {
                 if (chrome.runtime.lastError) {
                     console.error(chrome.runtime.lastError);
-                } else {
-                    chrome.declarativeNetRequest.getSessionRules(rules => console.log('rules', {rules}));
                 }
             });
         } else {
@@ -167,27 +161,10 @@ let PageEncoding = (() => {
             });
         }
 
-        // 标签被关闭时的检测
-        chrome.tabs.onRemoved.addListener((tabId, removeInfo) => {
-            Storage.removeItem(ENCODING_PREFIX + tabId);
-        });
-        // 标签页有切换时
-        chrome.tabs.onActivated.addListener((activeInfo) => {
-            if (Object.keys(menuMap).length) {
-                updateMenu(activeInfo.tabId);
-            }
-        });
-
         callback && callback();
     };
 
     chrome.runtime.onMessage.addListener(function (request, sender, callback) {
-        // 如果发生了错误，就啥都别干了
-        if (chrome.runtime.lastError) {
-            console.log('Error', chrome.runtime.lastError);
-            return true;
-        }
-
         if (request.type === 'fh-charset-update-menu') {
             if (!contextMenuId) return;
             chrome.contextMenus.removeAll(async () => {
@@ -200,6 +177,16 @@ let PageEncoding = (() => {
         return true;
     });
 
+    // Регистрируем слушатели вкладок один раз, а не при каждом выборе кодировки
+    chrome.tabs.onRemoved.addListener((tabId) => {
+        Storage.removeItem(ENCODING_PREFIX + tabId);
+    });
+    chrome.tabs.onActivated.addListener((activeInfo) => {
+        if (Object.keys(menuMap).length) {
+            updateMenu(activeInfo.tabId);
+        }
+    });
+
     return {
         addOnlineSiteEncodingListener,
         createMenu
@@ -210,15 +197,15 @@ let PageEncoding = (() => {
 chrome.runtime.onInstalled.addListener(async () => {
     await PageEncoding.createMenu();
 });
+
 chrome.contextMenus.onClicked.addListener(async function (info, tab) {
     let menuItemId = info?.menuItemId;
     if (menuItemId === "addone-charset.all") {
         await chrome.scripting.executeScript({
             target: {tabId: tab.id},
-            func: (items) => {
-                alert(`当前网页字符集是：${document.charset}`)
-            },
-            args: [] // pass any parameters to function
+            func: () => {
+                alert(`Кодировка текущей страницы: ${document.charset}`)
+            }
         });
         return;
     }
@@ -229,9 +216,8 @@ chrome.contextMenus.onClicked.addListener(async function (info, tab) {
             return document.contentType
         },
         injectImmediately: false,
-        world: 'MAIN',
-        args: [] // pass any parameters to function
-    })
+        world: 'MAIN'
+    });
     let contentType = result?.[0]?.result;
 
     let targetEncoding = (() => {
@@ -239,8 +225,8 @@ chrome.contextMenus.onClicked.addListener(async function (info, tab) {
         return menus[menus.length - 1]
     })();
 
-    if (!info.wasChecked || targetEncoding === resetEncoding[0][0]) {
-        if (targetEncoding === resetEncoding[0][0]) {
+    if (!info.wasChecked || targetEncoding === RESET_ENCODING[0][0]) {
+        if (targetEncoding === RESET_ENCODING[0][0]) {
             await Storage.removeItem(ENCODING_PREFIX + tab.id);
         } else {
             await Storage.setItem(ENCODING_PREFIX + tab.id, targetEncoding);
@@ -251,8 +237,4 @@ chrome.contextMenus.onClicked.addListener(async function (info, tab) {
             });
         });
     }
-});
-
-chrome.runtime.onInstalled.addListener(async (details) => {
-    chrome.tabs.create({url: "https://logspot.hocgin.top/addone-charset"});
 });

@@ -1,31 +1,58 @@
-## Addone-Charset
-> Fork FH-Charset, 支持 v3 协议
+# Смена кодировки страницы (Addone-Charset)
 
+Расширение для браузера, предназначенное для **изменения кодировки веб-страниц**. Поддерживается более 100 кодировок: UTF-8, GBK, китайские, японские, корейские, западноевропейские и многие другие.
 
-<details><summary>Fork FH-Charset</summary>
+Это форк [FH-Charset](https://github.com/zxlie/FH-Charset) с поддержкой Manifest V3. Интерфейс, контекстное меню и документация переведены на русский язык; при установке расширение больше не открывает страницу проекта.
 
-# FH-Charset
+## Возможности
 
-## 概述
-浏览器插件，专用于**`网页字符编码集的修改`**，支持全世界100多种字符集，比如：UTF-8、GBK、韩文、日文、西文等等，基本你能想到的字符集，这里都有！
+- Выбор кодировки через контекстное меню браузера и перезагрузка страницы с новой кодировкой.
+- Определение текущей кодировки страницы (`Определить кодировку текущей страницы` в контекстном меню).
+- Возврат к кодировке по умолчанию (`По умолчанию / сброс`).
+- Настройка списка кодировок в контекстном меню на странице настроек расширения (`Настройка кодировок`).
+- Кодировки сохраняются отдельно для каждой вкладки.
 
-当然，插件本身只默认设置了10多种，需要在右键菜单中显示更多字符集，可以到 **`插件配置页自行添加！`**
+По умолчанию в меню доступны 4 кодировки: UTF-8, `Кириллица (Windows)` (Windows-1251), `Западноевропейский (Windows)` (Windows-1252) и `ANSI (Windows-1252)`. Чтобы добавить другие, откройте страницу настроек расширения, отметьте нужные кодировки и нажмите `Сохранить`. Ранее сохранённый пользователем список не перезаписывается.
 
-如果你在网上冲浪的过程中，发现浏览到的网页出现乱码，那这个工具一定能帮助到你！
+## Поддерживаемые браузеры
 
-## 版本
-支持`Google-Chrome`、`Microsoft-Edge`两种浏览器
+Google Chrome и Microsoft Edge (Manifest V3).
 
-## 下载
-- Google-Chrome版：https://chrome.google.com/webstore/detail/%E7%BD%91%E9%A1%B5%E7%BC%96%E7%A0%81%E4%BF%AE%E6%94%B9%EF%BC%88charset%EF%BC%89/mnnlnpbaaojjmihapdoffoicnnaokpmj
-- Microsoft-Edge版：https://microsoftedge.microsoft.com/addons/detail/nobgpmgfcojjalaabiecojoeigheopjb
+## Установка
 
-## 预览
+- Google Chrome: [ссылка на магазин](https://chrome.google.com/webstore/detail/%E7%BD%91%E9%A1%B5%E7%BC%96%E7%A0%81%E4%BF%AE%E6%94%B9%EF%BC%88charset%EF%BC%89/mnnlnpbaaojjmihapdoffoicnnaokpmj)
+- Microsoft Edge: [ссылка на магазин](https://microsoftedge.microsoft.com/addons/detail/nobgpmgfcojjalaabiecojoeigheopjb)
+- Для локальной установки: откройте `chrome://extensions`, включите «Режим разработчика» и загрузите распакованное расширение из папки `apps`.
+
+## Использование
+
+1. Откройте страницу с неверно отображаемым текстом («кракозябры»).
+2. Щёлкните правой кнопкой по странице → `Кодировка страницы` → выберите нужную кодировку.
+3. Страница перезагрузится с указанной кодировкой.
+
+Чтобы вернуть автоматическое определение кодировки, выберите `По умолчанию / сброс`.
+
+## Сборка
+
+Страница настроек находится в `pages` (Vue 2 + webpack 3). Готовый скрипт лежит в `apps/options/dist/build.js`.
+
+```bash
+cd pages
+npm install
+npx webpack          # пересобрать apps/options/dist/build.js без карт источников
+npm run build        # production-сборка (минификация отключена: старый Uglify не поддерживает async/await)
+```
+
+Сборка расширения и упаковка в архивы выполняется через GitHub Actions (`.github/workflows/deploy.addone.yml`).
+
+## Известное ограничение
+
+Правило подмены `Content-Type` в `declarativeNetRequest` одно и рассчитано на одну вкладку: если выбрать разные кодировки на нескольких вкладках, действует кодировка последней выбранной вкладки.
+
+## Скриншот
+
 ![FH-Charset](https://user-images.githubusercontent.com/865735/79182242-f0222e00-7e40-11ea-84ab-0e2e35650e30.png)
 
+## Обратная связь
 
-## 反馈
-- 直接提github issue：https://github.com/zxlie/FH-Charset/issues
-- 也可以直接Mail给我：xianliezhao#foxmail.com （`replace # to @`） 
-
-</details>
+Сообщения об ошибках и предложения: [Issues](https://github.com/tolix/addone-charset/issues).
