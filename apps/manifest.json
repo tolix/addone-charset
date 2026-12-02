@@ -1,7 +1,7 @@
 {
   "name": "Смена кодировки страницы",
   "short_name": "Кодировка",
-  "version": "2026.12.02",
+  "version": "2026.12.2",
   "manifest_version": 3,
   "description": "Изменение кодировки веб-страниц: более 100 кодировок, включая UTF-8, GBK, японские, корейские и западноевропейские.",
   "homepage_url": "https://github.com/tolix/addone-charset",

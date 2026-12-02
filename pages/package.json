@@ -1,7 +1,7 @@
 {
   "name": "pages",
   "description": "Страница настроек расширения для смены кодировки веб-страниц",
-  "version": "2026.12.02",
+  "version": "2026.12.2",
   "author": "tolix",
   "license": "ISC",
   "private": true,

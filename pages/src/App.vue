@@ -113,7 +113,12 @@ export default {
     updateMenu(callback) {
       chrome.runtime.sendMessage({
         type: 'fh-charset-update-menu'
-      }, callback);
+      }, (response) => {
+        if (chrome.runtime.lastError) {
+          console.error(chrome.runtime.lastError);
+        }
+        callback && callback(response);
+      });
     },
 
     async resetCharset() {

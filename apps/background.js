@@ -166,11 +166,14 @@ const PageEncoding = (() => {
 
     chrome.runtime.onMessage.addListener(function (request, sender, callback) {
         if (request.type === 'fh-charset-update-menu') {
-            if (!contextMenuId) return;
+            // Пересоздаём меню в любом случае: после перезапуска service worker
+            // contextMenuId сбрасывается, и без ответа отправляющий получал lastError
             chrome.contextMenus.removeAll(async () => {
                 menuMap = {};
                 await createMenu();
+                callback && callback();
             });
+            return true;
         }
 
         callback && callback();

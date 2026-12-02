@@ -1,6 +1,6 @@
 {
   "name": "addone-charset",
-  "version": "2026.12.02",
+  "version": "2026.12.2",
   "description": "Расширение для браузера: смена кодировки веб-страниц",
   "main": "index.js",
   "devDependencies": {
