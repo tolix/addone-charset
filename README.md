@@ -20,9 +20,10 @@ Google Chrome и Microsoft Edge (Manifest V3).
 
 ## Установка
 
-- Google Chrome: [ссылка на магазин](https://chrome.google.com/webstore/detail/%E7%BD%91%E9%A1%B5%E7%BC%96%E7%A0%81%E4%BF%AE%E6%94%B9%EF%BC%88charset%EF%BC%89/mnnlnpbaaojjmihapdoffoicnnaokpmj)
-- Microsoft Edge: [ссылка на магазин](https://microsoftedge.microsoft.com/addons/detail/nobgpmgfcojjalaabiecojoeigheopjb)
-- Для локальной установки: откройте `chrome://extensions`, включите «Режим разработчика» и загрузите распакованное расширение из папки `apps`.
+- Откройте `chrome://extensions` (в Edge — `edge://extensions`), включите «Режим разработчика» и загрузите распакованное расширение из папки `apps`.
+- Либо скачайте архив `addone-charset.zip` из раздела [Releases](https://github.com/tolix/addone-charset/releases), распакуйте его в отдельную папку и загрузите эту папку (в ней сразу лежит `manifest.json`).
+
+Публикация в магазины расширений не выполняется — расширение предназначено для локального использования.
 
 ## Использование
 
@@ -43,7 +44,7 @@ npx webpack          # пересобрать apps/options/dist/build.js без 
 npm run build        # production-сборка (минификация отключена: старый Uglify не поддерживает async/await)
 ```
 
-Сборка расширения и упаковка в архивы выполняется через GitHub Actions (`.github/workflows/deploy.addone.yml`).
+При отправке тега `v*` GitHub Actions (`.github/workflows/build.yml`) собирает архив `addone-charset.zip`, загружает его как артефакт и создаёт GitHub Release. Секреты и доступ разработчика магазинов не нужны.
 
 ## Известное ограничение
 

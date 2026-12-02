@@ -5,17 +5,8 @@
   "main": "index.js",
   "devDependencies": {
     "gulp": "^4.0.2",
-    "gulp-callback": "0.0.3",
     "gulp-clean": "^0.4.0",
-    "gulp-copy": "^1.1.0",
-    "gulp-htmlmin": "^4.0.0",
-    "gulp-jsonminify": "^1.1.0",
-    "gulp-uglify-es": "^1.0.1",
-    "gulp-uglifycss": "^1.0.9",
-    "gulp-watch-path": "^0.1.0",
-    "gulp-zip": "^4.1.0",
-    "pretty-bytes": "^4.0.2",
-    "shelljs": "^0.8.1"
+    "gulp-zip": "^4.1.0"
   },
   "scripts": {
     "watch": "gulp watch",

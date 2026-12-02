@@ -1,0 +1,35 @@
+name: Build extension
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Сборка архива расширения
+        run: |
+          cd apps
+          zip -r ../addone-charset.zip . -x '*.pem' -x '*.crx'
+
+      - name: Загрузка артефакта
+        uses: actions/upload-artifact@v4
+        with:
+          name: addone-charset
+          path: addone-charset.zip
+
+      - name: Создание GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: addone-charset.zip
+          generate_release_notes: true
